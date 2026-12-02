@@ -47,9 +47,9 @@
       const active=await connect();
       return request('api/annotations',{method:'POST',headers:{'Content-Type':'application/json','X-Prototype-Token':active.token},body:JSON.stringify({key,data,baseRevision})});
     },
-    async sync(){
+    async sync(target='github'){
       const active=await connect();
-      return request('api/sync',{method:'POST',headers:{'Content-Type':'application/json','X-Prototype-Token':active.token},body:'{}'});
+      return request('api/sync',{method:'POST',headers:{'Content-Type':'application/json','X-Prototype-Token':active.token},body:JSON.stringify({target})});
     },
     status:()=>request('api/sync')
   };

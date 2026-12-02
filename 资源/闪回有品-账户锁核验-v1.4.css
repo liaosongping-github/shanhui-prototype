@@ -1,0 +1,969 @@
+/* v1.4 闪回有品 ID 锁售后核验闭环独立样式（不修改 v1.2 历史样式） */
+.v14-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #f5f7fa;
+  border-bottom: 1px solid #ebedf0;
+  font-size: 11px;
+  color: #555;
+  flex: none;
+}
+
+.v14-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.v14-stage-pill.is-warn { background: #fff7e6; color: #b25d00; }
+.v14-stage-pill.is-info { background: #e6f4ff; color: #0958d9; }
+.v14-stage-pill.is-primary { background: #e6fffb; color: #006d75; }
+.v14-stage-pill.is-danger { background: #fff2f0; color: #cf1322; }
+.v14-stage-pill.is-success { background: #f0faf4; color: #15803d; }
+
+.v14-stage-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phone .v14-mini-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #dcdcdc;
+  background: #ffffff;
+  color: #444;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.phone .v14-mini-btn:hover {
+  border-color: #ff593d;
+  color: #ff593d;
+}
+
+/* 手机壳垂直 flex，保证头尾固定、中间独立滚动 */
+.v14-phone {
+  display: flex;
+  flex-direction: column;
+}
+
+.v14-phone .v14-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #f5f5f5;
+}
+
+.v14-phone .v14-scroll.is-white {
+  background: #ffffff;
+}
+
+.v14-top-fixed {
+  flex: none;
+  background: #ffffff;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.v14-nav {
+  height: 46px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.v14-nav strong {
+  font-size: 17px;
+  font-weight: 600;
+  color: #222;
+}
+
+.v14-nav button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+
+.v14-nav svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #222;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 售后消息页：红橙渐变顶栏（对照截图 384f5816） */
+.v14-red-header {
+  flex: none;
+  background: linear-gradient(135deg, #ff513c, #ff3e33);
+  color: #ffffff;
+}
+
+.v14-red-header .status {
+  color: #ffffff;
+}
+
+.v14-red-header .v14-nav strong {
+  color: #ffffff;
+}
+
+.v14-red-header .v14-nav svg {
+  stroke: #ffffff;
+}
+
+.v14-notif-list {
+  padding: 12px 12px 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.v14-notif-card {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 14px 14px 15px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  display: block;
+}
+
+.v14-notif-card.is-highlight {
+  border: 1px solid #ffd5cc;
+  box-shadow: 0 2px 10px rgba(255, 79, 47, 0.08);
+}
+
+.v14-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.v14-notif-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #222;
+}
+
+.v14-notif-time {
+  font-size: 12px;
+  color: #999;
+  font-variant-numeric: tabular-nums;
+}
+
+.v14-notif-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #333;
+}
+
+.v14-notif-body svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke: #cccccc;
+  fill: none;
+  stroke-width: 2;
+}
+
+.v14-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.v14-chip[hidden] {
+  display: none;
+}
+
+.v14-chip.is-pending { background: #fff2ef; color: #ff4b36; }
+.v14-chip.is-wrong { background: #fff7e6; color: #c46a00; }
+.v14-chip.is-unlocked { background: #edf9f3; color: #19945d; }
+
+/* 消息首页 SVG 图标适配（替换旧 Unicode，贴近原图 1e02dc73） */
+.v14-msg-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+
+.v14-msg-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.v14-msg-icon.c-promo { background: #fff0ee; color: #ff6b57; }
+.v14-msg-icon.c-ops { background: #fff3eb; color: #ff7a3d; }
+.v14-msg-icon.c-order { background: #ebf4ff; color: #3d95ff; }
+.v14-msg-icon.c-after { background: #e7faf3; color: #1bc493; }
+.v14-msg-icon.c-fund { background: #fff2ec; color: #ff7744; }
+.v14-msg-icon.c-cs { background: #eafaf0; color: #2cc578; }
+
+.v14-msg-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.v14-msg-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.v14-msg-row-body p {
+  font-size: 13px;
+  color: #777;
+  margin: 4px 0 0;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* 沟通详情页（对照截图 560c9c0d & 1ba02978） */
+.chat-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #f5f5f5;
+  font-size: 12px;
+  flex: none;
+}
+
+.chat-subbar-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-tag-orange { background: #ff7a29; color: #fff; padding: 2px 8px; border-radius: 3px; font-size: 11px; }
+.chat-tag-gray { background: #e8e8e8; color: #666; padding: 2px 8px; border-radius: 3px; font-size: 11px; }
+.chat-tag-red { background: #ff543d; color: #fff; padding: 2px 8px; border-radius: 3px; font-size: 11px; }
+
+.chat-countdown {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #666;
+  font-size: 12px;
+}
+
+.chat-countdown b {
+  background: #ff7a29;
+  color: #fff;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-body {
+  padding: 10px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-time {
+  text-align: center;
+  font-size: 11px;
+  color: #999;
+}
+
+.chat-device-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 13px 14px;
+  font-size: 13px;
+}
+
+.chat-device-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-device-head strong {
+  font-size: 16px;
+  color: #222;
+}
+
+.chat-device-head span {
+  font-size: 12px;
+  color: #666;
+}
+
+.chat-device-spec {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: #666;
+}
+
+.chat-abnormal {
+  background: #fff2ea;
+  border-radius: 6px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.chat-abnormal b {
+  display: block;
+  color: #e66a1f;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.chat-abnormal p {
+  margin: 0;
+  font-size: 11px;
+  color: #777;
+}
+
+.chat-imei-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #555;
+  padding: 4px 0;
+}
+
+.chat-imei-row .is-blue {
+  color: #168cff;
+}
+
+.chat-report-toggle {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f2f2f2;
+  font-size: 12px;
+  color: #666;
+  line-height: 1.55;
+}
+
+.chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.chat-msg.is-right {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  position: relative;
+}
+
+.chat-avatar.is-buyer {
+  background: #ff563f;
+  color: #ffffff;
+}
+
+.chat-avatar.is-clerk {
+  background: #23bd8f;
+  color: #ffffff;
+}
+
+.chat-avatar.is-helper {
+  background: #e9edf2;
+  color: #6b7280;
+  border-radius: 8px;
+}
+
+.chat-msg-col {
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chat-msg.is-right .chat-msg-col {
+  align-items: flex-end;
+}
+
+.chat-sender {
+  font-size: 11px;
+  color: #8c8c8c;
+}
+
+.chat-bubble {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #222;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.chat-bubble.is-green {
+  background: #17c393;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.chat-quote-lines {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  display: grid;
+  gap: 2px;
+}
+
+.chat-deal-title {
+  color: #ff4d3d;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.chat-deal-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  background: #f8f8f8;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-deal-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: #eceff3;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.chat-deal-price {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.chat-deal-price strong {
+  color: #ff4d3d;
+  font-size: 16px;
+}
+
+.chat-pwd-card {
+  min-width: 248px;
+}
+
+.chat-pwd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.chat-pwd-meta {
+  font-size: 12px;
+  color: #888;
+  margin-top: 4px;
+}
+
+.chat-pwd-foot {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.phone .chat-view-btn {
+  padding: 5px 16px;
+  border-radius: 4px;
+  border: 1px solid #d9d9d9;
+  background: #ffffff;
+  color: #333;
+  font-size: 13px;
+}
+
+.phone .chat-view-btn.is-primary {
+  border-color: #24b592;
+  background: #effbf7;
+  color: #168f71;
+  font-weight: 600;
+}
+
+.chat-sys-notice {
+  align-self: center;
+  max-width: 92%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.chat-sys-notice.is-warn {
+  background: #fff4e6;
+  color: #a85500;
+  border: 1px solid #ffd591;
+}
+
+.chat-sys-notice.is-success {
+  background: #edf9f3;
+  color: #167a3e;
+  border: 1px solid #b7ebca;
+}
+
+.chat-composer {
+  flex: none;
+  background: #ffffff;
+  border-top: 1px solid #eeeeee;
+  padding: 8px 12px 12px;
+}
+
+.chat-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chat-input-fake {
+  flex: 1;
+  height: 34px;
+  border-radius: 17px;
+  background: #f5f5f5;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  color: #999;
+  font-size: 13px;
+}
+
+.phone .chat-cta-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ff6c33, #ff4536);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* 核心优化：密码查看与核验弹窗（对照截图 1ba02978 升级交互） */
+.verify-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.verify-overlay[hidden] {
+  display: none;
+}
+
+.verify-dialog {
+  width: 100%;
+  max-width: 332px;
+  max-height: 86%;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px 18px 20px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  position: relative;
+}
+
+.verify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.verify-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #222;
+}
+
+.phone .verify-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: #888;
+  display: grid;
+  place-items: center;
+}
+
+.phone .verify-close:hover {
+  background: #f3f3f3;
+}
+
+.verify-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #444;
+}
+
+.verify-pwd-box {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: #f5fbf9;
+  border: 1px solid #c8ece2;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.verify-pwd-code {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.35;
+  color: #111;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  flex: 1;
+  min-width: 0;
+}
+
+.verify-pwd-code.is-long {
+  font-size: 15px;
+  letter-spacing: 0.2px;
+  line-height: 1.5;
+}
+
+.phone .verify-copy-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #28b594;
+  background: #ffffff;
+  color: #1c9679;
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
+}
+
+.verify-hint {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #666;
+}
+
+.verify-hint.is-emphasis {
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: #fff3ef;
+  border: 1px solid #ffcfc2;
+  color: #d9381e;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.verify-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.phone .verify-btn {
+  flex: 1;
+  height: 40px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone .verify-btn.is-wrong {
+  border: 1px solid #ff624c;
+  background: #fff5f3;
+  color: #e63e2c;
+}
+
+.phone .verify-btn.is-ok {
+  border: 0;
+  background: #28b594;
+  color: #ffffff;
+}
+
+.phone .verify-btn.is-outline {
+  border: 1px solid #28b594;
+  background: #ffffff;
+  color: #28b594;
+}
+
+.phone .verify-btn.is-neutral {
+  border: 1px solid #d9d9d9;
+  background: #ffffff;
+  color: #555555;
+  font-weight: 400;
+}
+
+.verify-later {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.phone .verify-later button {
+  font-size: 12px;
+  color: #999;
+  padding: 4px 10px;
+}
+
+.verify-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.phone .verify-reason-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #e0e0e0;
+  background: #fafafa;
+  color: #555;
+  font-size: 12px;
+}
+
+.phone .verify-reason-chip.is-active {
+  border-color: #ff5843;
+  background: #fff2f0;
+  color: #d9363e;
+  font-weight: 600;
+}
+
+.verify-textarea {
+  width: 100%;
+  min-height: 68px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: 13px/1.5 "Microsoft YaHei", Arial, sans-serif;
+  resize: vertical;
+  margin-bottom: 14px;
+}
+
+.verify-confirm-box {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f0faf6;
+  border: 1px solid #bce8dc;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #166651;
+  margin: 10px 0 16px;
+}
+
+/* 售后详情页：待核验突出卡片 + 进度子说明 */
+.sd-verify-banner {
+  margin: 10px 16px 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f0fbf7, #e6f7f2);
+  border: 1px solid #a9e3d2;
+}
+
+.sd-verify-banner h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: #137059;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sd-verify-banner p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #3a6b5e;
+}
+
+.sd-verify-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.phone .sd-verify-btn {
+  flex: 1;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.phone .sd-verify-btn.is-primary {
+  background: #28b594;
+  color: #ffffff;
+}
+
+.phone .sd-verify-btn.is-ghost {
+  background: #ffffff;
+  border: 1px solid #28b594;
+  color: #1b8c71;
+}
+
+.sd-green-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid #6ec894;
+  color: #42aa6f;
+  font-size: 12px;
+  line-height: 18px;
+  border-radius: 2px;
+  vertical-align: 1px;
+}
+
+.sd-progress-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #999;
+  line-height: 1.45;
+}
+
+/* 发起售后页：申诉项选择弹窗 + 示例凭证 */
+.af-sheet-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+}
+
+.af-sheet-overlay[hidden] {
+  display: none;
+}
+
+.af-sheet {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 14px 14px 0 0;
+  padding: 16px;
+}
+
+.af-sheet h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.af-sheet-options {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.phone .af-sheet-option {
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid #eaeaea;
+  background: #fafafa;
+  font-size: 14px;
+  color: #333;
+}
+
+.phone .af-sheet-option.is-selected {
+  border-color: #ff593d;
+  background: #fff3f0;
+  color: #e8422d;
+  font-weight: 600;
+}
+
+.phone .af-submit-ready {
+  background: linear-gradient(120deg, #ff7331, #ff493d) !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+}
+
+.af-sample-btn {
+  margin-top: 8px;
+  display: inline-block;
+  font-size: 12px !important;
+  color: #168cff !important;
+}
+
+/* 质检报告页缩略图占位 */
+.v14-report-thumb {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #dfe6ee, #eef2f6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #6b7684;
+  font-size: 11px;
+  gap: 4px;
+}

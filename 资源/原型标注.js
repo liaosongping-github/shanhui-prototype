@@ -494,5 +494,9 @@ window.prototypeAnnotations = {
         "content": "<p></p>"
       }
     ]
+  },
+  "orders@v1.5": {
+    "boxes": [],
+    "cards": []
   }
 };

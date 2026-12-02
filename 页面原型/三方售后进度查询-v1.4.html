@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>三方售后进度查询 · V1.4</title>
+  <link rel="stylesheet" href="../通用组件/原型导航-v1.css">
+  <link rel="stylesheet" href="../通用组件/改动评审-v1.css">
+  <link rel="stylesheet" href="../通用组件/手动标注-v3.css">
+  <link rel="stylesheet" href="../资源/三方售后进度查询-v1.4.css">
+</head>
+<body class="ext-query-page">
+  <div class="shell">
+    <aside data-prototype-navigation></aside>
+    <main class="ext-main">
+      <header class="ext-header">
+        <div class="ext-header-inner">
+          <div class="ext-brand">
+            <img class="ext-brand-logo" src="../资源/闪回科技-Logo.png" alt="闪回科技 shanhs.com">
+            <span class="ext-brand-divider" aria-hidden="true"></span>
+            <span class="ext-brand-sub">售后工单进度查询</span>
+          </div>
+          <div class="ext-header-right">
+            <span class="ext-header-slogan">循环再生 · 价值传承</span>
+            <span class="ext-header-badge">第三方平台自助查询</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="ext-hero" aria-labelledby="ext-search-title">
+        <div class="ext-hero-decor" aria-hidden="true">
+          <svg viewBox="0 0 320 200" fill="none">
+            <circle cx="235" cy="96" r="112" stroke="rgba(255,255,255,0.12)" stroke-width="22" stroke-dasharray="220 130" stroke-linecap="round"/>
+            <circle cx="235" cy="96" r="76" stroke="rgba(255,255,255,0.10)" stroke-width="10" stroke-dasharray="140 100" stroke-linecap="round"/>
+            <path d="M244 58 214 102h22l-10 38 30-44h-22l10-38Z" fill="rgba(255,255,255,0.14)"/>
+            <circle cx="72" cy="176" r="68" fill="rgba(255,255,255,0.06)"/>
+          </svg>
+        </div>
+        <div class="ext-hero-inner">
+          <h1 id="ext-search-title" class="ext-hero-title">第三方售后工单进度查询</h1>
+          <p class="ext-hero-desc">为保障数据安全，本页仅支持单笔精确查询。</p>
+        </div>
+      </section>
+
+      <div class="ext-container">
+        <section class="ext-search-card" aria-label="三方原始单号查询">
+          <form id="ext-query-form" class="ext-search-form" novalidate>
+            <label for="ext-order-input" class="ext-input-label">三方原始单号<span class="ext-input-label-note">（贵公司系统的售后单号）</span></label>
+            <div class="ext-input-group" id="ext-input-group">
+              <span class="ext-input-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="9" r="5.8"/>
+                  <path d="m13.5 13.5 3.3 3.3"/>
+                </svg>
+              </span>
+              <input
+                id="ext-order-input"
+                class="ext-search-input"
+                type="text"
+                inputmode="latin"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="64"
+                placeholder="请输入完整的三方原始单号（仅支持单笔精确查询）"
+                aria-describedby="ext-query-error"
+              >
+              <button type="button" id="ext-clear-btn" class="ext-clear-btn" aria-label="清空单号" hidden>
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M4 4l8 8M12 4l-8 8"/>
+                </svg>
+              </button>
+              <button type="submit" id="ext-submit-btn" class="ext-submit-btn">查询进展</button>
+            </div>
+            <p id="ext-query-error" class="ext-query-error" role="alert" hidden></p>
+          </form>
+        </section>
+
+        <section id="ext-empty" class="ext-empty-card" aria-live="polite" hidden>
+          <div class="ext-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 56 56" width="56" height="56" fill="none">
+              <circle cx="28" cy="28" r="26" fill="#edf7f5"/>
+              <rect x="18" y="14" width="20" height="26" rx="3" fill="#ffffff" stroke="#b6e0d6" stroke-width="1.8"/>
+              <path d="M23 22h10M23 27h7" stroke="#7fb9ac" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="36" cy="36" r="7" fill="#ffffff" stroke="#25a18a" stroke-width="1.8"/>
+              <path d="m33.8 33.8 4.4 4.4M38.2 33.8l-4.4 4.4" stroke="#25a18a" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="ext-empty-title">未查询到对应的售后工单</h2>
+          <p class="ext-empty-query">三方原始单号：<strong id="ext-empty-order-no"></strong></p>
+          <ul class="ext-empty-tips">
+            <li>请核对三方原始单号是否完整、准确（仅支持精确匹配，不支持输入部分单号查询）。</li>
+            <li>请确认该订单已在闪回侧发起售后工单；如刚刚提交售后，数据同步可能存在短暂延迟。</li>
+            <li>如确认单号无误仍无记录，请提供该三方原始单号联系对接客服人工核实。</li>
+          </ul>
+          <button type="button" id="ext-retry-btn" class="ext-secondary-btn">清空并重新输入</button>
+        </section>
+
+        <section id="ext-result" class="ext-result" aria-live="polite" hidden>
+          <div id="ext-multi-bar" class="ext-multi-bar" hidden>
+            <div class="ext-multi-label">
+              <span class="ext-multi-dot" aria-hidden="true"></span>
+              <span id="ext-multi-text"></span>
+            </div>
+            <div id="ext-multi-tabs" class="ext-multi-tabs" role="tablist" aria-label="同一订单关联售后工单切换"></div>
+          </div>
+
+          <article class="ext-card ext-info-card" aria-label="售后基本信息">
+            <div class="ext-card-head">
+              <h2 class="ext-card-title">售后基本信息</h2>
+            </div>
+            <dl id="ext-info-grid" class="ext-info-grid"></dl>
+          </article>
+
+          <article class="ext-card ext-status-card" aria-label="进展节点">
+            <div class="ext-card-head ext-status-head">
+              <div class="ext-status-main">
+                <h2 class="ext-card-title">进展节点</h2>
+                <span id="ext-status-badge" class="ext-status-badge"></span>
+              </div>
+              <div class="ext-status-meta">
+                <span id="ext-updated-at" class="ext-updated-at"></span>
+              </div>
+            </div>
+
+            <div class="ext-stepper-wrap">
+              <ol id="ext-stepper" class="ext-stepper" aria-label="售后处理节点进度"></ol>
+            </div>
+          </article>
+
+          <article class="ext-card ext-timeline-card" aria-label="进展明细">
+            <div class="ext-card-head">
+              <h2 class="ext-card-title">进展明细</h2>
+              <span class="ext-card-sub">按操作时间倒序展示 · 含新状态、备注与原因</span>
+            </div>
+            <ol id="ext-timeline" class="ext-timeline"></ol>
+          </article>
+        </section>
+
+        <footer class="ext-footer">
+          <div class="ext-footer-brand">
+            <span class="ext-footer-logo-name">闪回科技</span>
+            <span class="ext-footer-slogan">循环再生，价值传承</span>
+          </div>
+          <div class="ext-footer-meta">
+            <span>官网：shanhs.com</span>
+            <span aria-hidden="true">·</span>
+            <span>服务热线：400-180-6996（周一至周日 09:00-20:00）</span>
+            <span aria-hidden="true">·</span>
+            <span>仅支持三方原始单号单笔精确查询</span>
+          </div>
+          <div class="ext-footer-copy">Copyright © 2016 - 2026 深圳闪回科技有限公司 · 原型演示数据均已脱敏</div>
+        </footer>
+      </div>
+
+      <div id="ext-toast" class="ext-toast" role="status" aria-live="polite" hidden></div>
+    </main>
+  </div>
+
+  <script src="../资源/原型配置.js"></script>
+  <script src="../通用组件/原型导航-v2.js"></script>
+  <script src="../资源/三方售后进度查询-v1.4.js"></script>
+  <script src="../资源/原型标注.js"></script>
+  <script src="../通用组件/图文编辑-v3.js"></script>
+  <script src="../通用组件/标注存储-v1.js"></script>
+  <script src="../通用组件/手动标注-v3.js"></script>
+</body>
+</html>

@@ -1,9 +1,10 @@
 (() => {
-  const root=new URL('../',document.currentScript.src),config=window.prototypeConfig;
-  const current=config.pages.find(p=>p.versions.some(v=>decodeURI(new URL(v.path,root).pathname)===decodeURI(location.pathname)));
-  const version=current?.versions.find(v=>decodeURI(new URL(v.path,root).pathname)===decodeURI(location.pathname));
+  const assetRoot=new URL('../',document.currentScript.src),config=window.prototypeConfig;
+  const root=/\/v-[0-9a-f]{8,}\/$/.test(assetRoot.pathname)?new URL('../',assetRoot):assetRoot;
+  const current=config.pages.find(p=>p.versions.some(v=>decodeURI(new URL(v.path,assetRoot).pathname)===decodeURI(location.pathname)));
+  const version=current?.versions.find(v=>decodeURI(new URL(v.path,assetRoot).pathname)===decodeURI(location.pathname));
   const q=new URLSearchParams(location.search),review=q.get('mode')==='review',release=q.get('release')||version?.id;
-  window.prototypeContext={root,page:current,version,release,review};
+  window.prototypeContext={root,assetRoot,page:current,version,release,review};
   const visiblePages=config.pages.flatMap(page=>{
     const version=release==='all'?config.releases.slice().reverse().map(id=>page.versions.find(v=>v.id===id)).find(Boolean):page.versions.find(v=>v.id===release);
     return version?[{page,version}]:[];

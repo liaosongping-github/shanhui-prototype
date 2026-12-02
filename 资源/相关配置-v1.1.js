@@ -21,7 +21,7 @@
     const imageButton=document.createElement('button');imageButton.type='button';imageButton.textContent='“实际差错价”自动生成规则';links.append(imageButton);
     const configModal=modal('查看相关配置',links,900);
     imageButton.onclick=()=>{
-      configModal.close();window.openPrototypeImageViewer({src:new URL('资源/实际差错价自动生成规则.jpg',ctx.root).href,title:'实际差错价自动生成规则图片预览',alt:'实际差错价自动生成规则流程图（用户提供）',trigger:entry});
+      configModal.close();window.openPrototypeImageViewer({src:new URL('资源/实际差错价自动生成规则.jpg',ctx.assetRoot||ctx.root).href,title:'实际差错价自动生成规则图片预览',alt:'实际差错价自动生成规则流程图（用户提供）',trigger:entry});
     };
   };
 })();

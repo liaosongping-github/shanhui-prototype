@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>闪回有品 · 发起售后 · V1.4</title>
+  <link rel="stylesheet" href="../通用组件/原型导航-v1.css">
+  <link rel="stylesheet" href="../通用组件/改动评审-v1.css">
+  <link rel="stylesheet" href="../通用组件/手动标注-v3.css">
+  <link rel="stylesheet" href="../资源/闪回有品-v1.2.css">
+  <link rel="stylesheet" href="../资源/闪回有品-账户锁核验-v1.4.css">
+  <link rel="stylesheet" href="../通用组件/图片预览-v1.css">
+</head>
+<body data-v14-page="aftersale">
+  <div class="shell">
+    <aside data-prototype-navigation></aside>
+    <main class="mobile-stage">
+      <div class="phone v14-phone">
+        <div class="v14-top-fixed">
+          <div class="status">
+            <span>09:41</span>
+            <span class="signals" aria-label="运营商信号满格，Wi-Fi已连接，电量充足">
+              <svg viewBox="0 0 80 20" width="80" height="20" aria-hidden="true">
+                <g fill="currentColor"><rect x="0" y="12" width="4" height="6" rx="1"/><rect x="6" y="9" width="4" height="9" rx="1"/><rect x="12" y="5" width="4" height="13" rx="1"/><rect x="18" y="1" width="4" height="17" rx="1"/></g>
+                <g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M29 6q9-8 18 0M32 10q6-5 12 0M36 14q2-2 4 0"/></g>
+                <circle cx="38" cy="17" r="1.4"/>
+                <rect x="54" y="3" width="22" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <rect x="56" y="5" width="18" height="10" rx="2"/>
+                <path d="M78 7v6" stroke="currentColor" stroke-width="2"/>
+              </svg>
+            </span>
+          </div>
+          <div class="v14-nav">
+            <button type="button" id="af-back" aria-label="返回质检报告">
+              <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+            </button>
+            <strong>发起售后</strong>
+            <span style="width:32px;"></span>
+          </div>
+        </div>
+
+        <div id="v14-stage-bar" class="v14-stage-bar"></div>
+
+        <div class="v14-scroll af-content">
+          <div style="padding-bottom:20px;">
+            <section class="af-panel">
+              <div class="af-model">
+                <span class="af-grade">A3+</span>
+                <strong>荣耀 Magic5 (5G)</strong>
+                <span>(2026-11-14)</span>
+              </div>
+              <p class="af-description">全网通 8G+256G 勃朗蓝 国行 外壳细微痕迹(划痕&lt;20毫米，磕碰&lt;3毫米) 屏幕有划痕 显示完美 正常零售机</p>
+              <span class="af-self">绿通售后</span>
+              <p class="af-price">成交价：<b>¥888</b></p>
+            </section>
+
+            <section class="af-panel">
+              <div class="af-field">
+                <span>申诉类型</span>
+                <span style="color:#222;font-weight:600;">补差</span>
+              </div>
+              <div class="af-field">
+                <label for="af-amount">期望补差金额（元）</label>
+                <input id="af-amount" type="number" min="1" step="1" placeholder="请输入期望补差金额（如100）">
+              </div>
+            </section>
+
+            <section class="af-panel">
+              <button type="button" id="af-items" aria-label="选择申诉项">
+                <span style="color:#222;margin-right:12px;">申诉项</span>
+                <span id="af-item-label">请选择申诉项（如 ID/账户锁无法解除）</span>
+                <svg viewBox="0 0 16 18"><path d="m6 4 5 5-5 5"/></svg>
+              </button>
+            </section>
+
+            <section class="af-panel">
+              <h2>售后凭证 <small>（可上传图片或选用示例凭证）</small></h2>
+              <div id="af-previews"></div>
+              <label class="af-upload">
+                <svg viewBox="0 0 40 32" aria-hidden="true"><rect x="4" y="7" width="32" height="21" rx="3"/><circle cx="20" cy="17.5" r="5.5"/><path d="M14 7 16 3h8l2 4"/></svg>
+                <span>上传</span>
+                <input id="af-file" type="file" accept="image/*" hidden>
+              </label>
+              <button type="button" id="af-use-sample" class="af-sample-btn">一键填入 ID 锁演示示例（含凭证）</button>
+              <p class="af-note">选择「ID/账户锁无法解除」提交后，将生成演示售后工单并进入 BOSS「待检测审核」。</p>
+            </section>
+
+            <section class="af-panel">
+              <h2>申诉内容</h2>
+              <textarea id="af-content" placeholder="请描述账户锁/ID锁问题（例如：id）"></textarea>
+            </section>
+          </div>
+        </div>
+
+        <div id="detail-footer" class="af-footer">
+          <button type="button" id="af-submit">提交售后申请</button>
+        </div>
+
+        <div id="af-sheet-overlay" class="af-sheet-overlay" hidden>
+          <div class="af-sheet" role="dialog" aria-modal="true" aria-label="选择申诉项">
+            <h3>选择申诉项</h3>
+            <div class="af-sheet-options">
+              <button type="button" class="af-sheet-option" data-item="ID/账户锁无法解除">ID/账户锁无法解除（本轮重点演示）</button>
+              <button type="button" class="af-sheet-option" data-item="外观划痕或轻微磕碰">外观划痕或轻微磕碰</button>
+              <button type="button" class="af-sheet-option" data-item="屏幕显示异常">屏幕显示异常</button>
+            </div>
+            <button type="button" id="af-sheet-close" class="verify-btn is-neutral" style="width:100%;">取消</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="../资源/原型配置.js"></script>
+  <script src="../通用组件/原型导航-v2.js"></script>
+  <script src="../通用组件/图片预览-v1.js"></script>
+  <script src="../资源/账户锁核验状态-v1.4.js"></script>
+  <script src="../资源/闪回有品-账户锁核验-v1.4.js"></script>
+  <script src="../资源/原型标注.js"></script>
+  <script src="../通用组件/图文编辑-v3.js"></script>
+  <script src="../通用组件/标注存储-v1.js"></script>
+  <script src="../通用组件/手动标注-v3.js"></script>
+</body>
+</html>
