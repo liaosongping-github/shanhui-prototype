@@ -1,6 +1,7 @@
 (() => {
   const config=window.prototypeConfig, q=new URLSearchParams(location.search), review=q.get('mode')==='review';
   const assetRoot=document.currentScript?.src?new URL('../',document.currentScript.src):new URL('./',location.href);
+  const directMode=!!window.prototypeDirectMode||/\/v-[0-9a-f]{8,}\/$/.test(assetRoot.pathname);
   const selector=document.getElementById('version'), frame=document.getElementById('preview');
   const demoBar=document.getElementById('v14-demo-bar');
   const local=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -16,6 +17,7 @@
   const setSyncDisabled=disabled=>{for(const btn of syncButtons())btn.disabled=disabled;};
   let release=(q.get('release')||q.get('version')||config.releases.at(-1)).toLowerCase(), pageId=q.get('page');
   let product=q.get('product')||config.pages.find(p=>p.id===pageId)?.product||'boss';
+  const safeReplaceState=u=>{try{history.replaceState(null,'',u);}catch{}};
   const notice=text=>{
     const n=document.getElementById('notice');n.textContent=text;n.hidden=!text;
     if(text){
@@ -24,7 +26,7 @@
       close.onclick=()=>{n.hidden=true;};n.append(close);
     }
   };
-  const url=(root)=>{const u=new URL('index.html',root);u.searchParams.set('release',release);u.searchParams.set('page',pageId);u.searchParams.set('product',product);for(const key of ['order','from','origin','service'])if(q.get(key)&&['youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(pageId))u.searchParams.set(key,q.get(key));if(['youpin-orders','youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(pageId)&&q.get('tab'))u.searchParams.set('tab',q.get('tab'));return u;};
+  const url=(root)=>{const u=new URL(directMode?'./':'index.html',root);u.searchParams.set('release',release);u.searchParams.set('page',pageId);u.searchParams.set('product',product);for(const key of ['order','from','origin','service'])if(q.get(key)&&['youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(pageId))u.searchParams.set(key,q.get(key));if(['youpin-orders','youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(pageId)&&q.get('tab'))u.searchParams.set('tab',q.get('tab'));return u;};
   if((!config.releases.includes(release)&&release!=='all')||(review&&release==='all')){document.querySelector('header').hidden=true;frame.hidden=true;if(demoBar)demoBar.hidden=true;notice('该迭代版本不存在，请使用有效版本链接。');return;}
   selector.replaceChildren(new Option('全部（各页最新版）','all'),...config.releases.map(id=>new Option(config.releaseNames?.[id]||id.toUpperCase(),id)));
   selector.value=release;selector.hidden=review;
@@ -158,13 +160,15 @@
     }
     const entries=availableEntries.filter(({page})=>(page.product||'boss')===product);
     const entry=entries.find(e=>e.page.id===pageId)||entries[0];
-    if(!entry){frame.hidden=true;document.getElementById('title').textContent=(config.products?.find(p=>p.id===product)?.name||product);notice('本产品在此版本暂无相关页面。');if(document.getElementById('empty-product'))document.getElementById('empty-product').hidden=false;renderDemoBar();history.replaceState(null,'',url(location.href));return;}if(document.getElementById('empty-product'))document.getElementById('empty-product').hidden=true;
+    if(!entry){frame.hidden=true;document.getElementById('title').textContent=(config.products?.find(p=>p.id===product)?.name||product);notice('本产品在此版本暂无相关页面。');if(document.getElementById('empty-product'))document.getElementById('empty-product').hidden=false;renderDemoBar();safeReplaceState(url(location.href));return;}if(document.getElementById('empty-product'))document.getElementById('empty-product').hidden=true;
     annotationKey=entry.page.id+'@'+entry.version.id;
     frame.hidden=false;pageId=entry.page.id;document.getElementById('title').textContent=((config.products?.find(p=>p.id===product)?.name||'BOSS系统')+' · ')+entry.page.name+' · '+(config.releaseNames?.[entry.version.id]||entry.version.id.toUpperCase());
-    const target=new URL(entry.version.path,assetRoot);if(q.get('tab')&&['youpin-orders','youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(entry.page.id))target.searchParams.set('tab',q.get('tab'));for(const key of ['order','from','origin','service'])if(q.get(key)&&['youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(entry.page.id))target.searchParams.set(key,q.get(key));if(['youpin-services','youpin-service-detail'].includes(entry.page.id)){try{target.searchParams.set('serviceChanges',localStorage.getItem('prototype-service-state-v1:'+new URL('./',location.href).href)||'{}');}catch{}}target.searchParams.set('toolbar','parent');target.searchParams.set('product',product);target.searchParams.set('release',release);target.searchParams.set('annotations',String(annotationsVisible));target.searchParams.set('notesExpanded',String(notesExpanded));if(review)target.searchParams.set('mode','review');frame.src=target.href;
-    buttons.share.hidden=review||release==='all';renderDemoBar();const address=url(location.href);if(review)address.searchParams.set('mode','review');history.replaceState(null,'',address);
+    const target=new URL(entry.version.path,assetRoot);if(q.get('tab')&&['youpin-orders','youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(entry.page.id))target.searchParams.set('tab',q.get('tab'));for(const key of ['order','from','origin','service'])if(q.get(key)&&['youpin-detail','youpin-report','youpin-aftersale','youpin-services','youpin-service-detail'].includes(entry.page.id))target.searchParams.set(key,q.get(key));if(['youpin-services','youpin-service-detail'].includes(entry.page.id)){try{target.searchParams.set('serviceChanges',localStorage.getItem('prototype-service-state-v1:'+new URL('./',location.href).href)||'{}');}catch{}}if(!directMode)target.searchParams.set('toolbar','parent');target.searchParams.set('product',product);target.searchParams.set('release',release);target.searchParams.set('annotations',String(q.has('annotations')?q.get('annotations')!=='false':annotationsVisible));target.searchParams.set('notesExpanded',String(q.has('notesExpanded')?q.get('notesExpanded')!=='false':notesExpanded));if(review)target.searchParams.set('mode','review');
+    if(directMode){location.replace(target.href);return;}
+    frame.src=target.href;
+    buttons.share.hidden=review||release==='all';renderDemoBar();const address=url(location.href);if(review)address.searchParams.set('mode','review');safeReplaceState(address);
   }
-  window.addEventListener('message',e=>{if(e.source!==frame.contentWindow||e.data?.type!=='prototype-order-tab'||!['youpin-orders','youpin-services','youpin-service-detail'].includes(pageId))return;if(!['all','pay','ship','receive','done','closed','timeout','audit','accepting','confirm','remit','send','processing','finished','rejected','cancelled'].includes(e.data.tab))return;q.set('tab',e.data.tab);history.replaceState(null,'',url(location.href));});
+  window.addEventListener('message',e=>{if(e.source!==frame.contentWindow||e.data?.type!=='prototype-order-tab'||!['youpin-orders','youpin-services','youpin-service-detail'].includes(pageId))return;if(!['all','pay','ship','receive','done','closed','timeout','audit','accepting','confirm','remit','send','processing','finished','rejected','cancelled'].includes(e.data.tab))return;q.set('tab',e.data.tab);safeReplaceState(url(location.href));});
   const serviceStateKey='prototype-service-state-v1:'+new URL('./',location.href).href;
   window.addEventListener('message',e=>{if(e.source!==frame.contentWindow||e.data?.type!=='prototype-service-submit')return;const value=e.data.value;if(!value||!/^service-\d+$/.test(value.id)||!['processing','remit'].includes(value.state))return;try{const saved=JSON.parse(localStorage.getItem(serviceStateKey)||'{}');saved[value.id]=value;localStorage.setItem(serviceStateKey,JSON.stringify(saved));frame.contentWindow.postMessage({type:'prototype-service-result',ok:true,id:value.id,state:value.state},'*');}catch{frame.contentWindow.postMessage({type:'prototype-service-result',ok:false},'*');}});
   window.addEventListener('message',e=>{
@@ -211,7 +215,7 @@
     }
   }
   async function startSync(target){
-    if(store.fileMode)try{notice('正在连接保存助手…');await store.connect(true);}catch(error){notice(error.message);return;}
+    if(store.fileMode||store.isLocal)try{notice('正在连接保存助手…');await store.connect(true);}catch(error){notice(error.message);return;}
     if(syncBusy)return;
     syncBusy=true;syncTarget=target;setSyncDisabled(true);
     const targetName=target==='shanhs'?'闪回公网':'GitHub';
@@ -227,7 +231,7 @@
     try{await store.sync(syncTarget);monitorSync();}catch(error){syncBusy=false;setSyncDisabled(!frameReady);notice('同步未开始：'+error.message);}
   });
   buttons.annotations.onclick=()=>send('annotations');buttons.edit.onclick=async()=>{
-    if(store.fileMode&&editing){buttons.edit.disabled=true;try{notice('正在连接保存助手…');await store.connect(true);}catch(error){buttons.edit.disabled=false;notice(error.message);return;}}
+    if((store.fileMode||store.isLocal)&&editing){buttons.edit.disabled=true;try{notice('正在连接保存助手…');await store.connect(true);}catch(error){buttons.edit.disabled=false;notice(error.message);return;}}
     send('edit');
   };selector.onchange=()=>{if(dirty&&!confirm('当前页有未保存标注，确定切换版本？草稿会保留。')){selector.value=release;return;}dirty=false;release=selector.value;load();};
   buttons.share.onclick=async()=>{

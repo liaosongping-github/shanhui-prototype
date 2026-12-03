@@ -23,3 +23,8 @@ body.manual-review-page{height:100vh;overflow:hidden;display:flex;flex-direction
 .manual-review-page .review-current:focus-visible,.manual-review-page .review-notes-content:focus-visible{outline:2px solid #2196f3;outline-offset:-2px}
 
 .manual-card-number-input{width:90px;height:28px;font-size:13px;padding:3px 5px;border:1px solid #2196f3;border-radius:3px}.review-notes .review-marker[role=button]{cursor:text}
+.manual-notice{flex:none;position:relative;margin:0;padding:10px 48px 10px 18px;background:#eef5fc;border-bottom:1px solid #d5e3f3;color:#2c3e50;font-size:13px;line-height:1.5;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.manual-notice[hidden]{display:none}
+.manual-notice input{height:30px;padding:4px 8px;border:1px solid #b9cde3;border-radius:4px;background:#fff;color:#1f2937;font-size:12px;max-width:100%}
+.manual-notice-close{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:28px;height:28px;padding:0!important;border:0;background:transparent!important;color:#606b79!important;font-size:20px!important;line-height:28px;cursor:pointer}
+.manual-notice-close:hover{background:#dce4ee!important;color:#1f2937!important}

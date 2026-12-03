@@ -1,8 +1,26 @@
 (async () => {
   const ctx=window.prototypeContext;if(!ctx?.page||!ctx.version)return;
-  // 全部模式只浏览页面，不挂载标注、编辑器或恢复标注草稿。
-  if(ctx.release==='all')return;
-  const hosted=parent!==window&&new URLSearchParams(location.search).get('toolbar')==='parent';
+  const search=typeof location!=='undefined'&&typeof URLSearchParams!=='undefined'?new URLSearchParams(location.search):null;
+  const hosted=typeof parent!=='undefined'&&parent!==window&&search?.get('toolbar')==='parent';
+  const entryBase=()=>ctx.entryUrl||new URL('index.html',ctx.root);
+  const pageProduct=ctx.page.product||'boss';
+  const pageTitle=()=>((window.prototypeConfig?.products?.find(p=>p.id===pageProduct)?.name||'BOSS系统')+' · ')+ctx.page.name+' · '+(window.prototypeConfig?.releaseNames?.[ctx.version.id]||ctx.version.id.toUpperCase());
+  // 全部模式只浏览页面，不挂载标注、编辑器或恢复标注草稿；直达模式仅保留标题与版本选择。
+  if(ctx.release==='all'){
+    if(!hosted&&ctx.directMode){
+      const bar=document.createElement('div');bar.className='review-bar';
+      const title=document.createElement('strong');title.textContent=pageTitle();bar.append(title);
+      if(!ctx.review){
+        const select=document.createElement('select');select.setAttribute('aria-label','选择迭代版本');
+        select.replaceChildren(new Option('全部（各页最新版）','all'),...window.prototypeConfig.releases.map(id=>new Option(window.prototypeConfig.releaseNames?.[id]||id.toUpperCase(),id)));
+        select.value=ctx.release;
+        select.onchange=()=>{const u=new URL(entryBase().href);u.searchParams.set('release',select.value);u.searchParams.set('page',ctx.page.id);u.searchParams.set('product',pageProduct);location.href=u.href;};
+        bar.append(select);
+      }
+      document.body.prepend(bar);
+    }
+    return;
+  }
   const key=ctx.page.id+'@'+ctx.version.id, storage='prototype-draft-v4:'+key;
   const store=window.prototypeStore, session=await store.ready;
   let baseRevision=null,dirty=false,saving=false;
@@ -16,18 +34,18 @@
   let data=normalize(structuredClone(window.prototypeAnnotations?.[key]||[])),editing=false,visible=true;
   const visibilityKey='prototype-annotation-visible:'+ctx.root.href;
   try{visible=localStorage.getItem(visibilityKey)!=='false';}catch{}
-  if(hosted)visible=new URLSearchParams(location.search).get('annotations')!=='false';
+  if(hosted||(ctx.directMode&&search?.has('annotations')))visible=search?.get('annotations')!=='false';
   const notesExpandedKey='prototype-notes-expanded:'+ctx.root.href;
   let notesExpanded=true;
   try{notesExpanded=localStorage.getItem(notesExpandedKey)!=='false';}catch{}
-  if(hosted)notesExpanded=new URLSearchParams(location.search).get('notesExpanded')!=='false';
+  if(hosted||(ctx.directMode&&search?.has('notesExpanded')))notesExpanded=search?.get('notesExpanded')!=='false';
   let warning='';
   if(session){
     try{const saved=await store.read(key);data=normalize(saved.data);baseRevision=saved.revision;}
     catch{warning='无法读取最新标注，请检查本地服务后刷新。';}
   }
   if(!baseRevision)baseRevision=await store.fingerprint(data);
-  if(!ctx.review)try{
+  if(!ctx.review&&!ctx.directMode)try{
     const draft=JSON.parse(localStorage.getItem(storage)||'null');
     if(draft&&draft.baseRevision===baseRevision){data=normalize(draft.data);dirty=true;warning='已恢复未保存草稿，请点击保存标注。';}
     else if(draft)warning='检测到另一版本的未保存草稿，已保留草稿但未覆盖项目标注。';
@@ -44,13 +62,41 @@
   content.tabIndex=0;content.setAttribute('role','region');content.setAttribute('aria-label','标注描述');
   notes.hidden=!visible;
   notes.append(resize,collapse,content);layout.append(right,notes);document.body.prepend(layout);
+  const noticeBar=document.createElement('div');noticeBar.className='manual-notice';noticeBar.setAttribute('role','status');noticeBar.hidden=true;document.body.prepend(noticeBar);
+  const showNotice=(text,extra)=>{
+    noticeBar.replaceChildren();noticeBar.hidden=!text;
+    if(!text)return;
+    const span=document.createElement('span');span.textContent=text;noticeBar.append(span);
+    if(extra)noticeBar.append(extra);
+    const close=document.createElement('button');close.type='button';close.className='manual-notice-close';close.textContent='×';
+    close.setAttribute('aria-label','关闭提示');close.title='关闭提示';close.onclick=()=>{noticeBar.hidden=true;};
+    noticeBar.append(close);
+  };
+  const syncDirectLinks=()=>{
+    if(!ctx.directMode)return;
+    for(const a of document.querySelectorAll('.prototype-page-link')){
+      try{const u=new URL(a.href);u.searchParams.set('annotations',String(visible));u.searchParams.set('notesExpanded',String(notesExpanded));a.href=u.href;}catch{}
+    }
+  };
   const bar=document.createElement('div');bar.className='review-bar';bar.hidden=hosted;document.body.prepend(bar);
   const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b;};
   const edit=button('编辑标注',()=>command('edit')),toggle=button('隐藏改动标注',()=>command('annotations'));
-  const title=document.createElement('strong');title.textContent=ctx.page.name+' · '+(window.prototypeConfig.releaseNames?.[ctx.version.id]||ctx.version.id.toUpperCase());bar.append(title);
-  if(!ctx.review){const select=document.createElement('select');select.setAttribute('aria-label','选择迭代版本');select.replaceChildren(new Option('全部（各页最新版）','all'),...window.prototypeConfig.releases.map(id=>new Option(window.prototypeConfig.releaseNames?.[id]||id.toUpperCase(),id)));select.value=ctx.release;select.onchange=()=>{const u=new URL('index.html',ctx.root);u.searchParams.set('release',select.value);u.searchParams.set('page',ctx.page.id);location.href=u;};bar.append(select);}
-  bar.append(toggle);if(!ctx.review)bar.append(edit);
-  function report(notice=''){edit.textContent=saving?'正在保存…':editing?'保存标注到项目':'编辑标注';edit.disabled=saving;toggle.textContent=visible?'隐藏改动标注':'显示改动标注';if(hosted)parent.postMessage({type:'prototype-v3-state',editing,annotations:visible,notesExpanded,notice,dirty,saving},'*');else if(notice)alert(notice);}
+  const share=button('复制本版本链接',async()=>{
+    const u=new URL(entryBase().href);
+    u.searchParams.set('release',ctx.release);u.searchParams.set('page',ctx.page.id);u.searchParams.set('product',pageProduct);
+    for(const k of ['tab','order','from','origin','service'])if(search?.get(k))u.searchParams.set(k,search.get(k));
+    u.searchParams.set('mode','review');
+    try{await navigator.clipboard.writeText(u.href);showNotice('已复制版本链接。');}
+    catch{
+      const field=document.createElement('input');field.readOnly=true;field.value=u.href;field.size=60;field.setAttribute('aria-label','版本链接');
+      showNotice('无法自动复制，请按 Ctrl+C 复制已选中的版本链接：',field);
+      field.focus();field.select();
+    }
+  });
+  const title=document.createElement('strong');title.textContent=pageTitle();bar.append(title);
+  if(!ctx.review){const select=document.createElement('select');select.setAttribute('aria-label','选择迭代版本');select.replaceChildren(new Option('全部（各页最新版）','all'),...window.prototypeConfig.releases.map(id=>new Option(window.prototypeConfig.releaseNames?.[id]||id.toUpperCase(),id)));select.value=ctx.release;select.onchange=()=>{const u=new URL(entryBase().href);u.searchParams.set('release',select.value);u.searchParams.set('page',ctx.page.id);u.searchParams.set('product',pageProduct);if(ctx.directMode){u.searchParams.set('annotations',String(visible));u.searchParams.set('notesExpanded',String(notesExpanded));}location.href=u.href;};bar.append(select);}
+  bar.append(toggle);if(!ctx.review&&!ctx.directMode)bar.append(edit);if(!ctx.review)bar.append(share);
+  function report(notice=''){edit.textContent=saving?'正在保存…':editing?'保存标注到项目':'编辑标注';edit.disabled=saving;toggle.textContent=visible?'隐藏改动标注':'显示改动标注';syncDirectLinks();if(hosted)parent.postMessage({type:'prototype-v3-state',editing,annotations:visible,notesExpanded,notice,dirty,saving},'*');else if(notice)showNotice(notice);}
   function persist(){
     dirty=true;editing=true;
     const draft={boxes:items.filter(i=>i.id),cards};
@@ -121,23 +167,24 @@
     if(!cards.some(n=>n.id===id))cards=[...cards,{uid:crypto.randomUUID(),id,content:'<p></p>'}];
     if(!persist()){item.id='';cards=previousCards;return false;}return true;
   }
+  const readOnly=!!(ctx.review||ctx.directMode);
   function renameCard(card,marker){
-    if(ctx.review)return;const input=document.createElement('input');input.className='manual-card-number-input';input.value=card.id;input.maxLength=30;input.setAttribute('aria-label','描述卡编号');marker.replaceWith(input);let done=false;
+    if(readOnly)return;const input=document.createElement('input');input.className='manual-card-number-input';input.value=card.id;input.maxLength=30;input.setAttribute('aria-label','描述卡编号');marker.replaceWith(input);let done=false;
     const finish=cancel=>{if(done)return;if(!cancel&&!renameAnnotation(card.id,input.value)){input.setAttribute('aria-invalid','true');return;}done=true;input.onblur=null;render();};
     input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();finish(false);}if(e.key==='Escape'){e.preventDefault();finish(true);}};input.onblur=()=>finish(!input.value.trim());input.focus();input.select();
   }
   function renameBox(item){
-    if(ctx.review)return;
+    if(readOnly)return;
     pendingNumber=item.uid;paint();
     requestAnimationFrame(()=>{const input=document.querySelector('.manual-number-input');input?.focus();input?.select();});
   }
   function render(){
     content.replaceChildren();
-    if(!cards.length){const empty=document.createElement('p');empty.textContent=ctx.review?'本页暂无描述卡。':'画框后在左上角填写编号，再点击描述卡的“编辑”填写说明。';content.append(empty);}
+    if(!cards.length){const empty=document.createElement('p');empty.textContent=readOnly?'本页暂无描述卡。':'画框后在左上角填写编号，再点击描述卡的“编辑”填写说明。';content.append(empty);}
     for(const cardData of cards){
       const card=document.createElement('article');card.id='manual-note-'+cardData.uid;
-      const marker=document.createElement('span');marker.className='review-marker';marker.textContent=cardData.id;card.append(marker);if(!ctx.review){marker.tabIndex=0;marker.title='双击或按 F2 修改编号（同号框同步修改）';marker.setAttribute('role','button');marker.setAttribute('aria-label','修改描述编号 '+cardData.id);marker.ondblclick=()=>renameCard(cardData,marker);marker.onkeydown=e=>{if(e.key==='F2'||e.key==='Enter'){e.preventDefault();renameCard(cardData,marker);}};}
-      if(!ctx.review)card.append(button('编辑',()=>editGroup(cardData)),button('删除',()=>removeCard(cardData)));
+      const marker=document.createElement('span');marker.className='review-marker';marker.textContent=cardData.id;card.append(marker);if(!readOnly){marker.tabIndex=0;marker.title='双击或按 F2 修改编号（同号框同步修改）';marker.setAttribute('role','button');marker.setAttribute('aria-label','修改描述编号 '+cardData.id);marker.ondblclick=()=>renameCard(cardData,marker);marker.onkeydown=e=>{if(e.key==='F2'||e.key==='Enter'){e.preventDefault();renameCard(cardData,marker);}};}
+      if(!readOnly)card.append(button('编辑',()=>editGroup(cardData)),button('删除',()=>removeCard(cardData)));
       card.append(editor.displayContent(cardData));content.append(card);
     }
     paint();
@@ -180,7 +227,7 @@
       }
       let clickTimer;
       const label=button(item.id,()=>{clearTimeout(clickTimer);clickTimer=setTimeout(()=>openNote(item),300);});label.className='manual-label';box.append(label);
-      if(!ctx.review){
+      if(!readOnly){
         label.title='双击修改当前框编号';label.setAttribute('aria-label','标注 '+item.id+'，双击或按 F2 修改编号');
         label.ondblclick=e=>{e.preventDefault();e.stopPropagation();clearTimeout(clickTimer);renameBox(item);};
         label.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();clearTimeout(clickTimer);renameBox(item);}};
@@ -278,7 +325,7 @@
     if(action==='annotations'){visible=!visible;try{localStorage.setItem(visibilityKey,String(visible));}catch{}if(!visible)editing=false;notes.hidden=!visible;render();}
     else if(!ctx.review&&action==='edit'){
       if(editing){
-        if(!hosted&&store.fileMode)try{await store.connect(true);}catch(error){report(error.message);return;}
+        if(!hosted&&(store.fileMode||store.isLocal))try{await store.connect(true);}catch(error){report(error.message);return;}
         if(!await saveProject())return;
         editing=false;render();report('标注已保存到项目。');return;
       }

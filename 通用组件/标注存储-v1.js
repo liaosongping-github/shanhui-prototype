@@ -29,18 +29,19 @@
   async function connect(wake=false){
     if(!fileMode&&!isLocal)throw new Error('请在本机原型中编辑并保存。');
     if(await probe())return session;
-    if(fileMode&&wake){
-      if(!(await configReady)?.pairing)throw new Error('请先运行“配置保存助手.cmd”，完成一次性配置。');
+    if((fileMode||isLocal)&&wake){
+      if(fileMode&&!(await configReady)?.pairing)throw new Error('请先运行“配置保存助手.cmd”，完成一次性配置。');
       const launcher=document.createElement('iframe');launcher.hidden=true;launcher.src='shanhui-prototype://start';document.body.append(launcher);setTimeout(()=>launcher.remove(),30000);
     }
-    for(let n=0;n<25;n++){
-      await new Promise(resolve=>setTimeout(resolve,600));
+    const maxTries=wake?66:10;
+    for(let n=0;n<maxTries;n++){
+      await new Promise(resolve=>setTimeout(resolve,wake&&n>=10?500:250));
       if(await probe())return session;
     }
     throw new Error('未连接到保存助手。请允许浏览器打开助手，或双击“启动原型.cmd”，然后再次保存；草稿仍保留。');
   }
   const ready=isLocal?probe():Promise.resolve(null);
-  window.prototypeStore={ready,fileMode,connect,probe,
+  window.prototypeStore={ready,fileMode,isLocal,connect,probe,
     async fingerprint(data){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(data)));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');},
     read:key=>request('api/annotations?key='+encodeURIComponent(key)),
     async save(key,data,baseRevision){

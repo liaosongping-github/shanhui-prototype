@@ -498,5 +498,9 @@ window.prototypeAnnotations = {
   "orders@v1.5": {
     "boxes": [],
     "cards": []
+  },
+  "after-sales-orders@v1.4": {
+    "boxes": [],
+    "cards": []
   }
 };
