@@ -349,7 +349,6 @@ body.ext-query-page .shell {
 
 .ext-submit-btn:focus-visible,
 .ext-clear-btn:focus-visible,
-.ext-secondary-btn:focus-visible,
 .ext-copy-btn:focus-visible,
 .ext-multi-tab:focus-visible {
   outline: 2px solid var(--sh-brand);
@@ -389,54 +388,10 @@ body.ext-query-page .shell {
 }
 
 .ext-empty-title {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 17px;
   font-weight: 700;
   color: var(--sh-ink);
-}
-
-.ext-empty-query {
-  margin: 0 0 18px;
-  font-size: 13.5px;
-  color: var(--sh-muted);
-}
-
-.ext-empty-query strong {
-  color: var(--sh-ink);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-
-.ext-empty-tips {
-  max-width: 520px;
-  margin: 0 auto 22px;
-  padding: 14px 18px 14px 34px;
-  border-radius: 10px;
-  background: #f7fbfa;
-  border: 1px solid var(--sh-line);
-  text-align: left;
-  font-size: 13px;
-  color: #465b57;
-  line-height: 1.75;
-}
-
-.ext-secondary-btn {
-  height: 36px;
-  padding: 0 20px;
-  border: 1px solid #c2dad5;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #2f433f;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
-}
-
-.ext-secondary-btn:hover {
-  border-color: var(--sh-brand);
-  color: var(--sh-brand-deep);
-  background: var(--sh-brand-tint);
 }
 
 /* 查询结果区 */

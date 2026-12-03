@@ -358,6 +358,8 @@
     ]
   };
 
+  const DEFAULT_DEMO_ORDER_NO = 'JD2026111700188';
+
   // 建立大小写不敏感的精确查找索引（严格禁止模糊/前缀匹配）
   const ORDER_LOOKUP = new Map(
     Object.entries(TICKETS_BY_ORIGINAL_ORDER).map(([key, list]) => [key.toUpperCase(), list])
@@ -371,8 +373,6 @@
   const errorBox = document.getElementById('ext-query-error');
 
   const emptySection = document.getElementById('ext-empty');
-  const emptyOrderNo = document.getElementById('ext-empty-order-no');
-  const retryBtn = document.getElementById('ext-retry-btn');
 
   const resultSection = document.getElementById('ext-result');
   const multiBar = document.getElementById('ext-multi-bar');
@@ -684,7 +684,6 @@
         currentTickets = [];
         currentTicketIndex = 0;
         resultSection.hidden = true;
-        emptyOrderNo.textContent = queryOrder;
         emptySection.hidden = false;
         return;
       }
@@ -701,6 +700,13 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const rawValue = String(input.value || '').trim();
+    if (!rawValue) {
+      input.value = DEFAULT_DEMO_ORDER_NO;
+      syncClearVisibility();
+      executeQuery(DEFAULT_DEMO_ORDER_NO);
+      return;
+    }
     executeQuery(input.value);
   });
 
@@ -722,14 +728,6 @@
   });
 
   clearBtn.addEventListener('click', () => {
-    input.value = '';
-    syncClearVisibility();
-    setError('');
-    showIdle();
-    input.focus();
-  });
-
-  retryBtn.addEventListener('click', () => {
     input.value = '';
     syncClearVisibility();
     setError('');
