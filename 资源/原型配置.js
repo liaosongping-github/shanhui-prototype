@@ -38,6 +38,10 @@ window.prototypeConfig = {
       versions: [{ id: 'v1.1', label: '生态20261112', path: '页面原型/三方追差选项映射-v1.1-截图复刻.html', role: 'iteration' }]
     },
     {
+      id: 'recycle-order-query', group: '回收业务', name: '回收订单查询', fresh: true,
+      versions: [{ id: 'v1.4', sourceVersion: null, path: '页面原型/回收订单查询-v1.4-截图复刻.html', role: 'iteration' }]
+    },
+    {
       id: 'after-sales-orders', group: '销售管理', name: '售后工单', fresh: true,
       versions: [{ id: 'v1.2', label: '生态20261120', path: '页面原型/售后工单-v1.2-截图复刻.html', role: 'iteration' }, { id: 'v1.3', sourceVersion: 'v1.2', path: '页面原型/售后工单-v1.3-迭代版.html', role: 'iteration' }, { id: 'v1.4', sourceVersion: 'v1.3', path: '页面原型/售后工单-v1.4-迭代版.html', role: 'iteration' }]
     },

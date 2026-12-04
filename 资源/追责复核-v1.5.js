@@ -1,4 +1,4 @@
-// v1.5 追责复核：完整继承 v1.3 闲鱼与小算盘复核，新增九讯云（采货侠）「九讯云退机」「九讯云拒绝」场景及置灰联动。
+// v1.5 追责复核：完整继承 v1.3 闲鱼与小算盘复核，按追责对接流程图实现九讯云推送表单、退机填写退机地址、拒绝追差复核（允许申诉重推/不允许申诉仅不追责）。
 const JXY_TRACING_TYPES = [
   {
     code: 'T100',
@@ -39,45 +39,98 @@ const JXY_TRACING_TYPES = [
   },
   {
     code: 'T500',
-    name: '包装及配件缺失（无子级示例）',
+    name: '包装及配件缺失',
     children: []
   }
 ];
+
+function mapJxyTracingType(row) {
+  const diffText = String(row?.['重大差错项'] || '');
+  if (diffText.includes('漏液') || diffText.includes('黑斑') || diffText.includes('线条')) {
+    return { parentType: 'T100', childType: 'T102' };
+  }
+  if (diffText.includes('碎裂') || diffText.includes('崩角')) {
+    return { parentType: 'T100', childType: 'T101' };
+  }
+  if (diffText.includes('色差') || diffText.includes('老化')) {
+    return { parentType: 'T100', childType: 'T103' };
+  }
+  if (diffText.includes('屏幕划痕') || diffText.includes('外屏')) {
+    return { parentType: 'T100', childType: 'T104' };
+  }
+  if (diffText.includes('后盖')) {
+    return { parentType: 'T200', childType: 'T202' };
+  }
+  if (diffText.includes('边框') || diffText.includes('磕碰')) {
+    return { parentType: 'T200', childType: 'T201' };
+  }
+  if (diffText.includes('弯曲')) {
+    return { parentType: 'T200', childType: 'T203' };
+  }
+  if (diffText.includes('摄像头')) {
+    return { parentType: 'T300', childType: 'T301' };
+  }
+  if (diffText.includes('面容') || diffText.includes('指纹')) {
+    return { parentType: 'T300', childType: 'T302' };
+  }
+  if (diffText.includes('音频') || diffText.includes('通话') || diffText.includes('扬声器')) {
+    return { parentType: 'T300', childType: 'T303' };
+  }
+  if (diffText.includes('重启') || diffText.includes('不开机')) {
+    return { parentType: 'T300', childType: 'T304' };
+  }
+  if (diffText.includes('锁')) {
+    return { parentType: 'T400', childType: 'T401' };
+  }
+  if (diffText.includes('拆修') || diffText.includes('维修')) {
+    return { parentType: 'T400', childType: 'T402' };
+  }
+  return { parentType: 'T100', childType: 'T102' };
+}
 
 function jxySubmittedKey(row) {
   return 'prototype:orders:v1.5:single-push:' + row['订单号'] + ':jiuxunyun:submitted';
 }
 
 function defaultJxySubmittedSample(row) {
+  const mapped = mapJxyTracingType(row);
+  const cat = JXY_TRACING_TYPES.find(item => item.code === mapped.parentType);
+  const sub = cat?.children.find(item => item.code === mapped.childType);
   return {
-    parentType: 'T100',
-    childType: 'T102',
-    tracingTypeLabels: ['屏幕与显示', '内屏漏液/黑斑/线条'],
-    tracingTypeList: ['T100', 'T102'],
+    parentType: mapped.parentType,
+    childType: mapped.childType,
+    tracingTypeLabels: [cat?.name, sub?.name].filter(Boolean),
+    tracingTypeList: [mapped.parentType, mapped.childType].filter(Boolean),
     tracingAmountYuan: '120.00',
     tracingAmountFen: 12000,
-    tracingRemark: '签收拆包验机发现内屏右上角存在明显漏液黑斑，采货侠原质检报告未披露该重大瑕疵，申请追差120元。',
+    tracingRemark: row?.['追责原因'] && row['追责原因'] !== '—'
+      ? row['追责原因']
+      : '签收拆包验机发现内屏右上角存在明显漏液黑斑，原质检报告未记录该差异。',
     picList: [
-      { name: '验机亮屏漏液实拍_01.png', picUrl: '../资源/待审核售后-凭证截图.png' }
+      { name: '验机实拍_01.png', picUrl: '../资源/待审核售后-凭证截图.png' }
     ],
     videoList: [
-      { videoUrl: 'https://oss-demo.shanhui.cn/qc-video/CHX20261201-unbox.mp4', videoDuration: 48 }
-    ],
-    version: Number(row['版本号'] || 1) || 1
+      { videoUrl: 'https://oss-demo.shanhui.cn/qc-video/CHX20261201-unbox.mp4' }
+    ]
   };
 }
 
 let jxyFormSeq = 0;
-function buildJxyPushForm(row, initial, options = {}) {
+function buildJxyPushForm(row, initial) {
   const seq = ++jxyFormSeq;
   const root = document.createElement('div');
   root.className = 'jxy-push-form';
 
+  const mapped = mapJxyTracingType(row);
+  const initParent = initial?.parentType || mapped.parentType;
+  const initChild = initial?.parentType ? (initial?.childType || '') : mapped.childType;
+
+  // 追差类型：初始化按追责单差异项默认选中一级和二级，支持修改
   const typeWrap = document.createElement('div');
   typeWrap.className = 'order-review-field';
   const typeCaption = document.createElement('span');
   typeCaption.className = 'is-required';
-  typeCaption.textContent = '追差类型（一级/二级级联）';
+  typeCaption.textContent = '追差类型';
   const cascadeRow = document.createElement('div');
   cascadeRow.className = 'jxy-cascade-row';
   const parentSelect = document.createElement('select');
@@ -87,7 +140,7 @@ function buildJxyPushForm(row, initial, options = {}) {
     parentSelect.add(new Option(cat.name, cat.code));
   }
   const childSelect = document.createElement('select');
-  childSelect.setAttribute('aria-label', '追差二级子类型');
+  childSelect.setAttribute('aria-label', '追差二级类型');
 
   function syncChildOptions(selectedChild = '') {
     childSelect.replaceChildren();
@@ -98,12 +151,12 @@ function buildJxyPushForm(row, initial, options = {}) {
       return;
     }
     if (!cat.children.length) {
-      childSelect.add(new Option('当前一级类型无子级（可直接提交）', ''));
+      childSelect.add(new Option('无二级类型', ''));
       childSelect.disabled = true;
       return;
     }
     childSelect.disabled = false;
-    childSelect.add(new Option('请选择二级子类型（必选到子级）', ''));
+    childSelect.add(new Option('请选择二级类型', ''));
     for (const sub of cat.children) {
       childSelect.add(new Option(sub.name, sub.code));
     }
@@ -111,48 +164,35 @@ function buildJxyPushForm(row, initial, options = {}) {
       childSelect.value = selectedChild;
     }
   }
-  if (initial?.parentType) parentSelect.value = initial.parentType;
-  syncChildOptions(initial?.childType || '');
+  parentSelect.value = initParent;
+  syncChildOptions(initChild);
   parentSelect.addEventListener('change', () => syncChildOptions(''));
 
   cascadeRow.append(parentSelect, childSelect);
-  const typeHint = document.createElement('p');
-  typeHint.className = 'jxy-field-hint';
-  typeHint.textContent = '数据来自采货侠「查看支持的追差类型（tracing-types）」接口；返回 childList 时必须选到二级子级。';
-  typeWrap.append(typeCaption, cascadeRow, typeHint);
+  typeWrap.append(typeCaption, cascadeRow);
   root.append(typeWrap);
 
+  // 申请追差金额（元）
   const amountLabel = document.createElement('label');
   amountLabel.className = 'order-review-field';
   const amountTitle = document.createElement('span');
   amountTitle.className = 'is-required';
-  amountTitle.textContent = options.isAppeal ? '申诉追差金额（元）' : '申请追差金额（元）';
+  amountTitle.textContent = '申请追差金额（元）';
   const amountInput = document.createElement('input');
   amountInput.type = 'number';
   amountInput.step = '0.01';
   amountInput.min = '0.01';
-  amountInput.placeholder = '请输入追差金额（单位：元，如 120.00）';
+  amountInput.placeholder = '请输入申请追差金额';
   amountInput.value = initial?.tracingAmountYuan || '';
-  const amountHint = document.createElement('p');
-  amountHint.className = 'jxy-field-hint';
-  function updateFenHint() {
-    const val = Number(amountInput.value);
-    if (Number.isFinite(val) && val > 0) {
-      amountHint.textContent = `页面按元录入，提交接口时自动换算为分：tracingAmount = ${Math.round(val * 100)} 分`;
-    } else {
-      amountHint.textContent = '页面按元录入（保留两位小数），提交接口时系统自动换算为分（tracingAmount）。';
-    }
-  }
-  amountInput.addEventListener('input', updateFenHint);
-  updateFenHint();
-  amountLabel.append(amountTitle, amountInput, amountHint);
+  amountLabel.append(amountTitle, amountInput);
   root.append(amountLabel);
 
+  // 追差备注
   const remarkLabel = document.createElement('label');
   remarkLabel.className = 'order-review-field';
   const remarkTitle = document.createElement('span');
   remarkTitle.className = 'is-required';
-  remarkTitle.textContent = '追差备注（tracingRemark）';
+  remarkTitle.textContent = '追差备注';
   const remarkInput = document.createElement('textarea');
   remarkInput.rows = 3;
   remarkInput.placeholder = '请填写具体验机差异部位、与原质检报告不符说明（最多 500 字）';
@@ -173,101 +213,64 @@ function buildJxyPushForm(row, initial, options = {}) {
   remarkLabel.append(remarkTitle, remarkFrame);
   root.append(remarkLabel);
 
-  // 图片凭证 picList（必填，最多 9 张）
+  // 图片凭证：参照视频凭证的多行链接添加/删除交互（最多 9 条）
   const picSection = document.createElement('div');
   picSection.className = 'order-review-field';
   const picTitle = document.createElement('span');
   picTitle.className = 'is-required';
-  picTitle.textContent = '图片凭证（picList · 最多 9 张）';
+  picTitle.textContent = '图片凭证';
   const picBox = document.createElement('div');
   picBox.className = 'jxy-evidence-box';
-  const picHead = document.createElement('div');
-  picHead.className = 'jxy-evidence-head';
-  const picCount = document.createElement('span');
-  const picBtns = document.createElement('div');
-  picBtns.style.cssText = 'display:flex;gap:8px;align-items:center';
-  const fileInput = document.createElement('input');
-  fileInput.type = 'file';
-  fileInput.accept = 'image/*';
-  fileInput.hidden = true;
-  const uploadBtn = document.createElement('button');
-  uploadBtn.type = 'button';
-  uploadBtn.className = 'white';
-  uploadBtn.textContent = '+ 本地选图';
-  uploadBtn.onclick = () => fileInput.click();
-  picBtns.append(fileInput, uploadBtn);
-  picHead.append(picCount, picBtns);
+  const picRows = document.createElement('div');
+  const addPicBtn = document.createElement('button');
+  addPicBtn.type = 'button';
+  addPicBtn.className = 'white';
+  addPicBtn.style.marginTop = '6px';
+  addPicBtn.textContent = '+ 添加图片链接';
 
-  const picGrid = document.createElement('div');
-  picGrid.className = 'jxy-pic-grid';
-  const picUrlRow = document.createElement('div');
-  picUrlRow.className = 'jxy-url-row';
-  const picUrlInput = document.createElement('input');
-  picUrlInput.type = 'url';
-  picUrlInput.placeholder = '或粘贴验机差异图片 URL 后点击添加';
-  picUrlInput.setAttribute('aria-label', '图片凭证链接');
-  const addPicUrlBtn = document.createElement('button');
-  addPicUrlBtn.type = 'button';
-  addPicUrlBtn.className = 'white';
-  addPicUrlBtn.textContent = '添加链接';
-  picUrlRow.append(picUrlInput, addPicUrlBtn);
+  function syncPicLimit() {
+    addPicBtn.disabled = picRows.children.length >= 9;
+  }
 
-  const pics = Array.isArray(initial?.picList) ? initial.picList.map(p => ({ ...p })) : [];
-  function renderPics() {
-    picGrid.replaceChildren();
-    pics.forEach((pic, idx) => {
-      const tile = document.createElement('div');
-      tile.className = 'jxy-pic-item';
-      const img = document.createElement('img');
-      img.src = pic.picUrl;
-      img.alt = pic.name || ('图片凭证 ' + (idx + 1));
-      img.onclick = () => openPrototypeImageViewer({ src: pic.picUrl, title: img.alt, trigger: img });
+  function addPicRow(entry = {}) {
+    if (picRows.children.length >= 9) return;
+    const rowEl = document.createElement('div');
+    rowEl.className = 'jxy-url-row';
+    const urlInput = document.createElement('input');
+    urlInput.type = 'url';
+    urlInput.name = 'jxy-pic-' + seq;
+    urlInput.placeholder = '粘贴验机差异图片链接';
+    urlInput.setAttribute('aria-label', '图片凭证链接');
+    const rawUrl = entry.picUrl || '';
+    urlInput.value = rawUrl === '../资源/待审核售后-凭证截图.png' ? new URL(rawUrl, location.href).href : rawUrl;
+    rowEl.append(urlInput);
+    if (picRows.children.length > 0) {
       const del = document.createElement('button');
       del.type = 'button';
-      del.className = 'jxy-pic-del';
-      del.textContent = '×';
-      del.setAttribute('aria-label', '删除图片凭证 ' + (idx + 1));
-      del.onclick = () => { pics.splice(idx, 1); renderPics(); };
-      tile.append(img, del);
-      picGrid.append(tile);
-    });
-    picCount.textContent = `已添加 ${pics.length}/9 张（传入 picList[].picUrl, name）`;
-    const full = pics.length >= 9;
-    uploadBtn.disabled = full;
-    addPicUrlBtn.disabled = full;
-    picUrlInput.disabled = full;
+      del.className = 'red';
+      del.textContent = '删除';
+      del.onclick = () => {
+        rowEl.remove();
+        syncPicLimit();
+      };
+      rowEl.append(del);
+    }
+    picRows.append(rowEl);
+    syncPicLimit();
   }
-  addPicUrlBtn.onclick = () => {
-    const val = picUrlInput.value.trim();
-    if (!val || pics.length >= 9) return;
-    pics.push({ name: `凭证图片_${pics.length + 1}.png`, picUrl: val });
-    picUrlInput.value = '';
-    renderPics();
-  };
-  fileInput.onchange = () => {
-    const f = fileInput.files[0];
-    if (!f || pics.length >= 9) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (pics.length < 9) {
-        pics.push({ name: f.name, picUrl: reader.result });
-        renderPics();
-      }
-    };
-    reader.readAsDataURL(f);
-    fileInput.value = '';
-  };
-  renderPics();
-  picBox.append(picHead, picGrid, picUrlRow);
+  const initPics = Array.isArray(initial?.picList) && initial.picList.length ? initial.picList : [{}];
+  initPics.slice(0, 9).forEach(p => addPicRow(p));
+  addPicBtn.onclick = () => addPicRow({});
+  picBox.append(picRows, addPicBtn);
   picSection.append(picTitle, picBox);
   root.append(picSection);
 
-  // 视频凭证 videoList（必填，支持多个）
+  // 视频凭证：多行链接添加/删除交互
   const videoSection = document.createElement('div');
   videoSection.className = 'order-review-field';
   const videoTitle = document.createElement('span');
   videoTitle.className = 'is-required';
-  videoTitle.textContent = '视频凭证（videoList · 支持多条）';
+  videoTitle.textContent = '视频凭证';
   const videoBox = document.createElement('div');
   videoBox.className = 'jxy-evidence-box';
   const videoRows = document.createElement('div');
@@ -283,7 +286,8 @@ function buildJxyPushForm(row, initial, options = {}) {
     const urlInput = document.createElement('input');
     urlInput.type = 'url';
     urlInput.name = 'jxy-video-' + seq;
-    urlInput.placeholder = '粘贴拆包/验机视频 URL（videoList[].videoUrl）';
+    urlInput.placeholder = '粘贴拆包/验机视频链接';
+    urlInput.setAttribute('aria-label', '视频凭证链接');
     urlInput.value = entry.videoUrl || '';
     rowEl.append(urlInput);
     if (videoRows.children.length > 0) {
@@ -299,10 +303,7 @@ function buildJxyPushForm(row, initial, options = {}) {
   const initVideos = Array.isArray(initial?.videoList) && initial.videoList.length ? initial.videoList : [{}];
   initVideos.forEach(v => addVideoRow(v));
   addVideoBtn.onclick = () => addVideoRow({});
-  const videoHint = document.createElement('p');
-  videoHint.className = 'jxy-field-hint';
-  videoHint.textContent = '注：九讯云接口文档标记 picList、videoList、tracingRemark 均为必填（是否可放宽为图片/视频二选一见 PRD 待确认问题）。';
-  videoBox.append(videoRows, addVideoBtn, videoHint);
+  videoBox.append(videoRows, addVideoBtn);
   videoSection.append(videoTitle, videoBox);
   root.append(videoSection);
 
@@ -310,10 +311,13 @@ function buildJxyPushForm(row, initial, options = {}) {
     const cat = JXY_TRACING_TYPES.find(item => item.code === parentSelect.value);
     const sub = cat?.children.find(item => item.code === childSelect.value);
     const amountVal = Number(amountInput.value || 0);
-    const pendingPicUrl = picUrlInput.value.trim();
-    const finalPics = pendingPicUrl && pics.length < 9
-      ? [...pics, { name: `凭证图片_${pics.length + 1}.png`, picUrl: pendingPicUrl }]
-      : pics.slice();
+    const finalPics = Array.from(picRows.querySelectorAll('input'), el => el.value.trim())
+      .filter(Boolean)
+      .slice(0, 9)
+      .map((picUrl, idx) => ({ name: `凭证图片_${idx + 1}.png`, picUrl }));
+    const finalVideos = Array.from(videoRows.querySelectorAll('input'), el => el.value.trim())
+      .filter(Boolean)
+      .map(videoUrl => ({ videoUrl }));
     return {
       parentType: parentSelect.value,
       childType: childSelect.value,
@@ -323,12 +327,7 @@ function buildJxyPushForm(row, initial, options = {}) {
       tracingAmountFen: Math.round(amountVal * 100),
       tracingRemark: remarkInput.value.trim(),
       picList: finalPics,
-      videoList: Array.from(videoRows.querySelectorAll('input'), el => el.value.trim())
-        .filter(Boolean)
-        .map(videoUrl => ({ videoUrl })),
-      version: options.incrementVersion
-        ? (Number(initial?.version || row['版本号'] || 1) || 1) + 1
-        : (Number(row['版本号'] || initial?.version || 1) || 1)
+      videoList: finalVideos
     };
   }
 
@@ -340,29 +339,29 @@ function buildJxyPushForm(row, initial, options = {}) {
       return false;
     }
     if (cat.children.length && !childSelect.value) {
-      api.setMessage('该追差类型包含子级，必须选择到二级子类型');
+      api.setMessage('请选择二级追差类型');
       childSelect.focus();
       return false;
     }
     const val = Number(amountInput.value);
     if (!Number.isFinite(val) || val <= 0) {
-      api.setMessage('请输入大于 0 的有效追差金额（元）');
+      api.setMessage('请输入大于 0 的申请追差金额');
       amountInput.focus();
       return false;
     }
     if (!remarkInput.value.trim()) {
-      api.setMessage('请填写追差备注（tracingRemark 必填）');
+      api.setMessage('请填写追差备注');
       remarkInput.focus();
       return false;
     }
     const data = payload();
     if (!data.picList.length) {
-      api.setMessage('请至少添加 1 张图片凭证（最多 9 张）');
-      picUrlInput.focus();
+      api.setMessage('请至少填写 1 条图片凭证链接');
+      picRows.querySelector('input')?.focus();
       return false;
     }
     if (!data.videoList.length) {
-      api.setMessage('请至少填写 1 条有效视频凭证链接（videoList 必填）');
+      api.setMessage('请至少填写 1 条视频凭证链接');
       videoRows.querySelector('input')?.focus();
       return false;
     }
@@ -564,12 +563,12 @@ function renderJxyReadOnlySubmission(container, submitted) {
     label.append(document.createTextNode(title), ctrl);
     container.append(label);
   }
-  roField('申请追差类型', (submitted.tracingTypeLabels || ['屏幕与显示', '内屏漏液/黑斑/线条']).join(' / '));
-  roField('申请追差金额（元）', '￥' + (submitted.tracingAmountYuan || '120.00') + `（接口传值 ${submitted.tracingAmountFen || 12000} 分 · 版本 V${submitted.version || 1}）`);
+  roField('追差类型', (submitted.tracingTypeLabels || ['屏幕与显示', '内屏漏液/黑斑/线条']).join(' / '));
+  roField('申请追差金额（元）', '￥' + (submitted.tracingAmountYuan || '120.00'));
   roField('追差备注', submitted.tracingRemark || '—', true);
   const evTitle = document.createElement('p');
   evTitle.style.margin = '10px 0 6px';
-  evTitle.textContent = '已提交图片与视频凭证';
+  evTitle.textContent = '已提交凭证';
   const gallery = document.createElement('div');
   gallery.className = 'consultation-evidence';
   for (const [idx, pic] of (submitted.picList || []).entries()) {
@@ -590,7 +589,7 @@ function renderJxyReadOnlySubmission(container, submitted) {
     tile.style.cssText = 'padding:8px;font-size:12px;color:#1766ad;text-align:center;line-height:1.4';
     tile.textContent = '▶ 视频凭证 ' + (idx + 1);
     const badge = document.createElement('span');
-    badge.textContent = '视频链接';
+    badge.textContent = '视频';
     tile.append(badge);
     tile.onclick = () => openConsultationVideo(vid.videoUrl, '视频凭证 ' + (idx + 1), tile);
     gallery.append(tile);
@@ -598,7 +597,7 @@ function renderJxyReadOnlySubmission(container, submitted) {
   container.append(evTitle, gallery);
 }
 
-// 构建九讯云复核面板（type: 'jxy-return' | 'jxy-reject-open' | 'jxy-reject-locked'）
+// 构建九讯云复核面板（mode: 'jxy-return' | 'jxy-reject-open' | 'jxy-reject-locked'）
 function buildJxyReviewPanel(identity, row, mode, controller = {}) {
   const content = document.createElement('div');
   content.className = 'order-review-form';
@@ -632,80 +631,99 @@ function buildJxyReviewPanel(identity, row, mode, controller = {}) {
   }
 
   if (mode === 'jxy-return') {
-    const { group } = addSection('九讯云退机回传信息（auditResult=4）');
-    const logisticsNo = row['退回物流单号'] && row['退回物流单号'] !== '—' ? row['退回物流单号'] : 'SF1234567890';
-    const logisticsNode = document.createElement('span');
-    logisticsNode.innerHTML = `<strong>${logisticsNo}</strong> <span class="jxy-badge jxy-badge-blue">同意退机后自动写入退货处理单</span>`;
+    const { group } = addSection('九讯云退机信息');
     group.append(summaryList([
-      ['处理结果', '退机-待结算（auditResult=4）', 'calculator-review-highlight'],
-      ['采货侠回收单ID', row['采货侠回收单ID'] && row['采货侠回收单ID'] !== '—' ? row['采货侠回收单ID'] : '9800120261201002'],
-      ['核定追差类型', '屏幕与显示 / 内屏漏液/黑斑/线条'],
-      ['退回物流单号', logisticsNode],
-      ['采货侠追差备注', '实物内屏存在漏液争议，渠道商申请退机处理，请寄回设备后结算退款。']
+      ['处理结果', '退机-待结算', 'calculator-review-highlight'],
+      ['运营备注', row['九讯云备注'] || '实物内屏存在漏液争议，审核结果为退机，请填写退机地址安排寄回。']
     ]));
-    const banner = document.createElement('div');
-    banner.className = 'jxy-alert-banner is-info';
-    banner.textContent = '操作说明：点击「同意退机」将自动在【仓库管理 > 退货处理单】创建单据（关联单号取售后单号，无售后单则为空；回填退回物流单号），追责单转为「待处理」等待采货侠退机结算（auditResult=5）。若「不同意退机」，可在当前弹窗直接修改表单重新推送（version+1）或按不追责关闭。';
-    group.append(banner);
+
+    // 退机地址填写表单（对齐流程图：线下沟通退机地址 -> 复核并填写退机地址 -> 生成退货处理单）
+    const addrSec = addSection('填写退机地址');
+    const addrGrid = document.createElement('div');
+    addrGrid.className = 'jxy-address-grid';
+
+    function addrField(caption, name, placeholder, required = true, multiline = false) {
+      const label = document.createElement('label');
+      label.className = 'order-review-field';
+      const title = document.createElement('span');
+      if (required) title.className = 'is-required';
+      title.textContent = caption;
+      const ctrl = document.createElement(multiline ? 'textarea' : 'input');
+      ctrl.name = name;
+      if (multiline) ctrl.rows = 2;
+      else ctrl.type = 'text';
+      ctrl.placeholder = placeholder;
+      ctrl.required = required;
+      label.append(title, ctrl);
+      return { label, ctrl };
+    }
+
+    const recipient = addrField('收货人', 'return_recipient', '请输入退机收货人姓名', true);
+    const phone = addrField('联系电话', 'return_phone', '请输入退机收货人联系电话', true);
+    const address = addrField('退机地址', 'return_address', '请输入线下沟通确认的完整退机地址', true, true);
+    const remark = addrField('复核备注', 'return_remark', '选填，可补充退机沟通说明', false);
+    addrGrid.append(recipient.label, phone.label);
+    addrSec.group.append(addrGrid, address.label, remark.label);
 
     addSection('追责单基础信息').group.append(identity);
 
-    const prevSec = addSection('我方推送九讯云的追差申请信息');
+    const prevSec = addSection('我方推送九讯云的追差信息');
     renderJxyReadOnlySubmission(prevSec.group, submitted);
-    const readOnlyChildren = [...prevSec.group.children];
-    const editorForm = buildJxyPushForm(row, submitted, { incrementVersion: true });
-    editorForm.element.hidden = true;
-    prevSec.group.append(editorForm.element);
 
-    controller.enableDeclineEdit = () => {
-      const hl = group.querySelector('.calculator-review-highlight');
-      if (hl) hl.textContent = '退机-待结算（我方不同意退机 · 修改后重新推送 V' + ((submitted.version || 1) + 1) + '）';
-      prevSec.heading.textContent = '修改追差申请并重新推送（提交后 version 自动 +1）';
-      for (const el of readOnlyChildren) el.hidden = true;
-      editorForm.element.hidden = false;
-    };
-    controller.submitResend = api => {
-      if (!editorForm.validate(api)) return false;
-      const nextPayload = editorForm.payload();
-      try { localStorage.setItem(jxySubmittedKey(row), JSON.stringify(nextPayload)); } catch (_) {}
-      return true;
+    controller.submitReturnAddress = api => {
+      if (!recipient.ctrl.value.trim()) {
+        api.setMessage('请填写退机收货人');
+        recipient.ctrl.focus();
+        return null;
+      }
+      if (!phone.ctrl.value.trim()) {
+        api.setMessage('请填写联系电话');
+        phone.ctrl.focus();
+        return null;
+      }
+      if (!address.ctrl.value.trim()) {
+        api.setMessage('请填写退机地址');
+        address.ctrl.focus();
+        return null;
+      }
+      return {
+        recipient: recipient.ctrl.value.trim(),
+        phone: phone.ctrl.value.trim(),
+        address: address.ctrl.value.trim(),
+        remark: remark.ctrl.value.trim()
+      };
     };
   } else {
     const locked = mode === 'jxy-reject-locked';
-    const { group } = addSection('九讯云拒绝追差回传信息（auditResult=6）');
+    const { group } = addSection('九讯云驳回信息');
     const deadlineNode = document.createElement('span');
     if (locked) {
-      deadlineNode.innerHTML = `2026-12-01 14:00:00 <span class="jxy-badge jxy-badge-red">已截止 / 不可申诉</span>`;
+      const expiredTime = row._jxyAppealExpired && row['申诉截止时间'] && row['申诉截止时间'] !== '—'
+        ? row['申诉截止时间']
+        : '2026-12-01 14:00:00';
+      deadlineNode.innerHTML = `${expiredTime} <span class="jxy-badge jxy-badge-red">已截止</span>`;
     } else {
-      deadlineNode.innerHTML = `${row['申诉截止时间'] && row['申诉截止时间'] !== '—' ? row['申诉截止时间'] : '2026-12-02 18:00:00'} <span class="jxy-badge jxy-badge-orange">剩余 22小时55分（距截止 ≤2h 机器人升级提醒）</span>`;
+      deadlineNode.textContent = !row._jxyAppealExpired && row['申诉截止时间'] && row['申诉截止时间'] !== '—'
+        ? row['申诉截止时间']
+        : '2026-12-04 18:00:00';
     }
     group.append(summaryList([
-      ['处理结果', '拒绝追差（auditResult=6）', 'jxy-danger-highlight'],
-      ['实际追差金额', '￥0.00（拒绝后采货侠返回 tracingAmount=0）'],
-      ['采货侠回收单ID', row['采货侠回收单ID'] && row['采货侠回收单ID'] !== '—' ? row['采货侠回收单ID'] : '9800120261201003'],
-      ['核定追差类型', '外观与边框 / 后盖碎裂/明显划痕'],
-      ['采货侠拒绝备注', '报价质检报告已记录后盖细微划痕，举证角度不清晰，档位差异不存在。'],
-      ['是否允许申诉', locked ? '否（appeal=false 或已超过 appealDeadline）' : '是（appeal=true，允许在截止前发起申诉）'],
-      ['申诉截止时间', deadlineNode]
+      ['处理结果', '拒绝追差', 'jxy-danger-highlight'],
+      ['运营备注', row['九讯云备注'] || '报价质检报告已记录后盖细微划痕，举证角度不清晰，档位差异不存在。'],
+      ['是否允许申诉', locked ? '不允许' : '允许'],
+      ['申诉截止时间', locked ? deadlineNode : deadlineNode]
     ]));
-
-    const banner = document.createElement('div');
-    banner.className = 'jxy-alert-banner ' + (locked ? 'is-danger' : '');
-    banner.textContent = locked
-      ? '置灰拦截说明：当前单据 appeal=false 或已超过申诉截止时间（appealDeadline），「发起申诉」按钮置灰不可用；到达 appealDeadline 未处理时系统自动触发“不申诉”关闭追责单（处理方式=不追责）。'
-      : '申诉与重推说明：当前处于申诉有效期内，可调整追差金额并补充清晰图片/视频举证后点击「发起申诉（optType=2，version+1）」或「重新推送」，提交后状态由待复核转为待处理。';
-    group.append(banner);
 
     addSection('追责单基础信息').group.append(identity);
 
     if (locked) {
-      const roSec = addSection('我方原追差申请信息（只读）');
+      const roSec = addSection('我方推送九讯云的追差信息');
       renderJxyReadOnlySubmission(roSec.group, submitted);
     } else {
-      const editSec = addSection('发起申诉 / 重新推送表单（基于原申请回填，提交后 version 自动升至 V' + ((submitted.version || 1) + 1) + '）');
-      const appealForm = buildJxyPushForm(row, submitted, { isAppeal: true, incrementVersion: true });
+      const editSec = addSection('修改追责单');
+      const appealForm = buildJxyPushForm(row, submitted);
       editSec.group.append(appealForm.element);
-      controller.submitAppealOrResend = api => {
+      controller.submitResend = api => {
         if (!appealForm.validate(api)) return false;
         const nextPayload = appealForm.payload();
         try { localStorage.setItem(jxySubmittedKey(row), JSON.stringify(nextPayload)); } catch (_) {}
@@ -716,28 +734,28 @@ function buildJxyReviewPanel(identity, row, mode, controller = {}) {
   return content;
 }
 
-function createLinkedReturnOrder(row) {
+function createLinkedReturnOrder(row, addressInfo = {}) {
   try {
     const key = 'prototype:return-processing:v1.5:created';
     const existing = JSON.parse(localStorage.getItem(key) || '[]');
-    const orderNo = 'CR20261201' + String(existing.length + 9).padStart(3, '0');
+    const orderNo = 'CR20261203' + String(existing.length + 1).padStart(3, '0');
     const afterSaleNo = row['售后工单单号'] && row['售后工单单号'] !== '—' ? row['售后工单单号'] : '';
-    const logisticsNo = row['退回物流单号'] && row['退回物流单号'] !== '—' ? row['退回物流单号'] : 'SF1234567890';
+    const nowText = '2026-12-03 16:30:00';
     existing.unshift({
       '订单编号': orderNo,
       '订单状态': '待拣货',
       '发货类型': '回收退还',
       '关联单号': afterSaleNo,
       '客户名称': '九讯云（采货侠）',
-      '联系人': '采货侠退货仓',
-      '联系电话': '138****8800',
-      '快递单号': logisticsNo,
-      '地址': '广东省深圳市南山区采货侠指定退机收货仓',
+      '联系人': addressInfo.recipient || '演示收货人',
+      '联系电话': addressInfo.phone || '138****8800',
+      '快递单号': '',
+      '地址': addressInfo.address || '广东省深圳市南山区演示退机地址',
       '数量': '1',
       '销售类型': '',
       '拣货单': '',
-      '创建时间': '2026-12-01 19:05:00',
-      '备注': `九讯云追责同意退机自动创建（采货侠单号：${row['采货侠单号'] || 'CHX20261201002'}）`,
+      '创建时间': nowText,
+      '备注': addressInfo.remark || `九讯云退机复核生成（采货侠单号：${row['采货侠单号'] || 'CHX20261201002'}）`,
       '仓位': row['单位'] || '深圳演示仓',
       '拍照图片': '',
       '条码': row['条码'] || 'DEMO-BAR-002',
@@ -746,7 +764,7 @@ function createLinkedReturnOrder(row) {
     localStorage.setItem(key, JSON.stringify(existing.slice(0, 10)));
     return orderNo;
   } catch (_) {
-    return 'CR20261201009';
+    return 'CR20261203001';
   }
 }
 
@@ -757,14 +775,10 @@ function openOrderReview(row, forcedScenario) {
 
   const content = document.createElement('div');
   content.className = 'order-review-form';
-  function makeIdentity(includeJxyMeta = false) {
+  function makeIdentity() {
     const identity = document.createElement('section');
     identity.className = 'single-push-summary';
-    const baseFields = ['代理商', '实际差错价', '条码', '重大差错项'];
-    if (includeJxyMeta) {
-      baseFields.push('采货侠单号', '采货侠回收单ID');
-    }
-    for (const name of baseFields) {
+    for (const name of ['代理商', '实际差错价', '条码', '重大差错项']) {
       const item = document.createElement('div');
       const caption = document.createElement('span');
       caption.textContent = name + '：';
@@ -774,7 +788,7 @@ function openOrderReview(row, forcedScenario) {
     return identity;
   }
 
-  const identity = makeIdentity(false);
+  const identity = makeIdentity();
   const controls = new Map();
   function field(parent, name, tag = 'input', settings = {}) {
     const label = document.createElement('label');
@@ -840,31 +854,30 @@ function openOrderReview(row, forcedScenario) {
   const jxyRejectOpenController = {};
   let consultationDeclined = false;
   let returnDeclined = false;
-  let jxyReturnDeclined = false;
   let jxyRejectLocked = Boolean(row._jxyAppealExpired);
-  let jxySubmitKind = 'appeal';
+  let lastReturnAddress = null;
 
   const returnPanel = document.createElement('div');
   const returnStages = document.createElement('div');
   returnStages.className = 'calculator-return-stages';
   const returnReview = {};
-  const decision = buildCalculatorConsultation(makeIdentity(false), row, 'return-decision', returnReview);
-  const shipment = buildCalculatorConsultation(makeIdentity(false), row, 'return-shipment');
+  const decision = buildCalculatorConsultation(makeIdentity(), row, 'return-decision', returnReview);
+  const shipment = buildCalculatorConsultation(makeIdentity(), row, 'return-shipment');
   returnPanel.append(decision, shipment);
 
   const jxyRejectPanel = document.createElement('div');
   const jxyRejectStages = document.createElement('div');
   jxyRejectStages.className = 'calculator-return-stages';
-  const jxyRejectOpenView = buildJxyReviewPanel(makeIdentity(true), row, 'jxy-reject-open', jxyRejectOpenController);
-  const jxyRejectLockedView = buildJxyReviewPanel(makeIdentity(true), row, 'jxy-reject-locked');
+  const jxyRejectOpenView = buildJxyReviewPanel(makeIdentity(), row, 'jxy-reject-open', jxyRejectOpenController);
+  const jxyRejectLockedView = buildJxyReviewPanel(makeIdentity(), row, 'jxy-reject-locked');
   jxyRejectPanel.append(jxyRejectOpenView, jxyRejectLockedView);
 
   const scenarioPanels = {
     '闲鱼复核': content,
-    '小算盘协商': buildCalculatorConsultation(makeIdentity(false), row, 'consultation', consultationReview),
+    '小算盘协商': buildCalculatorConsultation(makeIdentity(), row, 'consultation', consultationReview),
     '小算盘退货': returnPanel,
-    '小算盘驳回': buildCalculatorConsultation(makeIdentity(false), row, 'rejection', rejectionReview),
-    '九讯云退机': buildJxyReviewPanel(makeIdentity(true), row, 'jxy-return', jxyReturnController),
+    '小算盘驳回': buildCalculatorConsultation(makeIdentity(), row, 'rejection', rejectionReview),
+    '九讯云退机': buildJxyReviewPanel(makeIdentity(), row, 'jxy-return', jxyReturnController),
     '九讯云拒绝': jxyRejectPanel
   };
   panels.append(...Object.values(scenarioPanels));
@@ -888,16 +901,17 @@ function openOrderReview(row, forcedScenario) {
       if (scenario === '小算盘退货') return validateReviewInput(tracking, '请输入快递单号');
       if (scenario === '小算盘驳回') return rejectionReview.submit(api);
       if (scenario === '九讯云退机') {
-        if (jxyReturnDeclined) return jxyReturnController.submitResend(api);
+        const addrInfo = jxyReturnController.submitReturnAddress(api);
+        if (!addrInfo) return false;
+        lastReturnAddress = addrInfo;
         return true;
       }
       if (scenario === '九讯云拒绝') {
         if (jxyRejectLocked) {
-          api.setMessage('当前单据 appeal=false 或已超过申诉截止时间，重新推送权限待与采货侠确认，请操作「不追责」');
+          api.setMessage('当前订单不允许申诉，请操作「不追责」');
           return false;
         }
-        jxySubmitKind = 'resend';
-        return jxyRejectOpenController.submitAppealOrResend(api);
+        return jxyRejectOpenController.submitResend(api);
       }
       for (const [name, control] of controls) {
         if (control.checkValidity()) continue;
@@ -913,30 +927,24 @@ function openOrderReview(row, forcedScenario) {
       } else if (reason === 'confirm' && scenario === '小算盘退货') {
         showPrototypeMessage(shipping ? '已提交快递单号（模拟）' : returnDeclined ? '重新推送成功（模拟）' : '已同意退货（模拟）');
       } else if (reason === 'confirm' && scenario === '九讯云退机') {
-        if (jxyReturnDeclined) {
-          row['处理状态'] = '待处理';
-          if (typeof render === 'function') render();
-          showPrototypeMessage('已重新推送九讯云追差申请（version+1），状态转为待处理（模拟）');
-        } else {
-          const createdNo = createLinkedReturnOrder(row);
-          row['处理状态'] = '待处理';
-          if (typeof render === 'function') render();
-          showPrototypeMessage(`已同意退机，自动创建退货处理单 ${createdNo} 并回填退回物流单号，状态转为待处理（模拟）`);
-        }
+        const createdNo = createLinkedReturnOrder(row, lastReturnAddress || {});
+        row['处理状态'] = '待处理';
+        row['订单状态'] = '待退还';
+        row['退机地址'] = `${lastReturnAddress.recipient} / ${lastReturnAddress.phone} / ${lastReturnAddress.address}`;
+        if (typeof render === 'function') render();
+        showPrototypeMessage(`已确认退机并生成退货处理单 ${createdNo}，回收订单状态更为待退还（模拟）`);
       } else if (reason === 'confirm' && scenario === '九讯云拒绝') {
         row['处理状态'] = '待处理';
+        row['采货侠审核结果'] = '审核中';
         if (typeof render === 'function') render();
-        showPrototypeMessage('已重新推送九讯云追差申请（optType=1, version+1），状态转为待处理（模拟）');
-      } else if (reason === 'jxy-appeal') {
-        row['处理状态'] = '待处理';
-        if (typeof render === 'function') render();
-        showPrototypeMessage('已向九讯云发起申诉（optType=2, version+1），状态由待复核转为待处理（模拟）');
+        showPrototypeMessage('重新推送成功，追责单状态转为待处理（模拟）');
       } else if (reason === 'confirm') {
         finishReview('重新推送成功（模拟）');
       }
       if (reason === 'no-accountability') openNoAccountabilityRemark(msg => {
         if (scenario.startsWith('九讯云')) {
           row['处理状态'] = '已关闭';
+          row['处理方式'] = '不追责';
           if (typeof render === 'function') render();
         }
         finishReview(msg);
@@ -946,21 +954,6 @@ function openOrderReview(row, forcedScenario) {
   modal.element.classList.add('order-review-modal');
   const confirm = modal.element.querySelector('.prototype-modal-footer .green');
   const cancel = modal.element.querySelector('.prototype-modal-footer .gray');
-
-  // 九讯云「发起申诉（optType=2）」主按钮
-  const jxyAppealBtn = document.createElement('button');
-  jxyAppealBtn.type = 'button';
-  jxyAppealBtn.textContent = '发起申诉（optType=2）';
-  jxyAppealBtn.onclick = () => {
-    if (jxyRejectLocked) {
-      modal.setMessage('已超过申诉截止时间（appealDeadline）或采货侠不允许申诉（appeal=false），无法发起申诉');
-      return;
-    }
-    jxySubmitKind = 'appeal';
-    if (!jxyRejectOpenController.submitAppealOrResend(modal)) return;
-    modal.close('jxy-appeal');
-  };
-  confirm.before(jxyAppealBtn);
 
   const remarkField = document.createElement('label');
   remarkField.className = 'consultation-review-remark';
@@ -993,7 +986,13 @@ function openOrderReview(row, forcedScenario) {
   for (const input of [remark, tracking]) {
     input.addEventListener('input', () => input.setCustomValidity(''));
   }
-  cancel.onclick = () => modal.close('no-accountability');
+  cancel.onclick = () => {
+    if (scenario === '九讯云退机') {
+      modal.close('cancel');
+      return;
+    }
+    modal.close('no-accountability');
+  };
 
   const decline = document.createElement('button');
   decline.type = 'button';
@@ -1001,13 +1000,6 @@ function openOrderReview(row, forcedScenario) {
   decline.textContent = '不同意';
   cancel.before(decline);
   decline.onclick = () => {
-    if (scenario === '九讯云退机' && !jxyReturnDeclined) {
-      jxyReturnDeclined = true;
-      jxyReturnController.enableDeclineEdit();
-      updateScenario();
-      confirm.focus({preventScroll: true});
-      return;
-    }
     if (!validateReviewInput(remark, '请输入处理备注')) return;
     if (scenario === '小算盘协商' && !consultationDeclined) {
       consultationDeclined = true;
@@ -1045,7 +1037,7 @@ function openOrderReview(row, forcedScenario) {
     shipping = index === 1;
     updateScenario();
   }));
-  const jxyStages = ['可申诉（appeal=true · 未超期）', '不可申诉 / 已超期（按钮置灰）'].map((name, index) => selectButton(jxyRejectStages, name, () => {
+  const jxyStages = ['允许申诉', '不允许申诉'].map((name, index) => selectButton(jxyRejectStages, name, () => {
     jxyRejectLocked = index === 1;
     updateScenario();
   }));
@@ -1067,37 +1059,26 @@ function openOrderReview(row, forcedScenario) {
 
     remarkField.hidden = !deciding;
     trackingField.hidden = !(returning && shipping);
-    jxyAppealBtn.hidden = !isJxyReject;
-    jxyAppealBtn.classList.toggle('jxy-btn-disabled', isJxyReject && jxyRejectLocked);
-    jxyAppealBtn.title = jxyRejectLocked ? 'appeal=false 或已超过申诉截止时间，申诉按钮置灰' : '';
-
-    decline.hidden = !(deciding || (isJxyReturn && !jxyReturnDeclined));
-    decline.textContent = isJxyReturn ? '不同意退机' : '不同意';
+    decline.hidden = !deciding;
+    decline.textContent = '不同意';
 
     cancel.hidden = deciding || (returning && shipping);
     remark.placeholder = returning ? '请输入退货处理备注' : '请输入协商处理备注';
     remark.setCustomValidity('');
 
+    confirm.hidden = isJxyReject && jxyRejectLocked;
     confirm.classList.remove('jxy-btn-disabled');
     confirm.title = '';
     if (deciding) {
       confirm.textContent = '同意';
     } else if (returning && shipping) {
       confirm.textContent = '已发货';
-    } else if (isJxyReturn && !jxyReturnDeclined) {
-      confirm.textContent = '同意退机';
-    } else if (isJxyReturn && jxyReturnDeclined) {
-      confirm.textContent = '重新推送（version+1）';
-    } else if (isJxyReject) {
-      confirm.textContent = jxyRejectLocked ? '重新推送（待确认）' : '重新推送';
-      if (jxyRejectLocked) {
-        confirm.classList.add('jxy-btn-disabled');
-        confirm.title = 'appeal=false 或已超期时是否允许重新推送待与采货侠确认，默认置灰';
-      }
+    } else if (isJxyReturn) {
+      confirm.textContent = '确认退机';
     } else {
       confirm.textContent = '重新推送';
     }
-    cancel.textContent = '不追责';
+    cancel.textContent = isJxyReturn ? '取消' : '不追责';
 
     for (const [buttons, active] of [
       [tabs, names.indexOf(scenario)],
@@ -1213,7 +1194,7 @@ function openNoAccountabilityRemark(finishReview) {
   const quickRemark = document.createElement('select');
   quickRemark.setAttribute('aria-label', '快捷备注');
   quickRemark.add(new Option('快捷备注', ''));
-  for (const reason of ['举证不充分', '复核后无差错', '采货侠拒绝追差认可原判']) {
+  for (const reason of ['举证不充分', '复核后无差错', '认可渠道商判责结果']) {
     quickRemark.add(new Option(reason + '（示例）', reason));
   }
 

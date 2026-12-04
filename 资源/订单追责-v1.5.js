@@ -1,4 +1,4 @@
-// v1.5 订单追责：继承 v1.3 全部能力，新增九讯云（采货侠）列表查询与字段、推送前置置灰校验、推送弹窗（含提交前二次确认）、详情与日志案例。
+// v1.5 订单追责：继承 v1.3 全部能力，按追责对接流程图实现九讯云（采货侠）发起追差、补差、退货与驳回全流程交互。
 const fields = '归属渠道|采货侠单号|采货侠回收单ID|采货侠审核结果|实际追差金额|申诉截止时间|条码|代理商|处理状态|极简订单类型|单位|门店省|闪回省|客户|门店|店员|店员电话|机型名称|追责原因|成交价|前端检测价|前端检测价差|重大差错价差|实际差错价|第三方单号|三方原始单号|原始IMEI号|门店第三方编码|追责业务类型|订单号|下单时间|进入追责时间|签收时间|拆包监控-选填|三方议价金额|差错金额追回状态|是否明星机|是否优质订单|三方保价兜底|申诉原因|渠道类型|核算单位|手动检测方式|订单状态|闲鱼订单类型|追责类型|触发规则|三星后付费订单|仓位名称|是否极简订单|极简买家|追责备注|预估价|重大差错项|差异明细项|重大差错附件|上次操作时间|申诉状态|下单方式|申诉图片|渠道人员驳回图片|渠道人员驳回原因|驳回详情原因|终审判责人|审核人|审核时间|处理人|处理时间|售后工单单号|售后检测人员|主单号|业务类型|售后标签'.split('|');
 let columns = fields.slice();
 const selected = new Set();
@@ -23,7 +23,7 @@ function configureColumnWidths() {
 
 const filterOptions = {
   归属渠道: ['九讯云（采货侠）', '小算盘', '闲鱼', '小米零售通', '其他'],
-  订单状态: '签收待验机(76)|暂停收货(78)|回收完成(80)|退机中(86)|已作废|异常状态|已退还|估价|待上传图片|客户提交|立即回收|已上门|收货拆包|发货提醒|待议价|待退还|已入库（此状态已弃用）|待入库|追责-待入库|追责判断|待追责|待审核|已入库|待发货|已销售|其他出库|销售结算|上门中|物流异常|待复检|待检测确定|待议价确认|预订单|询价中|待确认|预约待回收|待退货退款|待验机|快速询价状态|待退款|待toc复检'.split('|'),
+  订单状态: '签收待验机|暂停收货|回收完成|退机中|已作废|异常状态|已退还|估价|待上传图片|客户提交|立即回收|已上门|收货拆包|发货提醒|待议价|待退还|已入库（此状态已弃用）|待入库|追责-待入库|追责判断|待追责|待审核|已入库|待发货|已销售|其他出库|销售结算|上门中|物流异常|待复检|待检测确定|待议价确认|预订单|询价中|待确认|预约待回收|待退货退款|待验机|快速询价状态|待退款|待toc复检'.split('|'),
   处理状态: ['待审核', '待处理', '已完成', '待复核', '已关闭'],
   追责类型: ['回收追责', '售后追责', '协助追差'],
   订单类型: ['正常订单', '保值订单', '九讯云竞价平台', '繁星竞价平台', 'vivo竞价平台', '苏宁竞价平台'],
@@ -59,15 +59,15 @@ const jxyPresetRows = [
     '实际追差金额': '—',
     '申诉截止时间': '—',
     '处理状态': '待审核',
-    '订单状态': '签收待验机(76)',
+    '订单状态': '签收待验机',
     '机型名称': 'Xiaomi 14 Pro 16G+512G',
     '成交价': '2500.00',
+    '回收总价': '2500.00',
     '实际差错价': '￥120.00',
     '重大差错项': '屏幕与显示 / 内屏漏液',
     '追责原因': '签收拆包验机发现内屏右上角漏液黑斑，原报告未记录',
-    '追差截止时间': '2026-12-03 18:00:00',
-    '版本号': '1',
-    '售后工单单号': 'SRO20261201001'
+    '售后工单单号': 'SRO20261201001',
+    '_jxyLogScenario': '九讯云-补差流程'
   },
   {
     '订单号': 'DEMO-002',
@@ -76,20 +76,21 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201002',
     '采货侠回收单ID': '9800120261201002',
-    '采货侠审核结果': '退机-待结算（auditResult=4）',
-    '实际追差金额': '待退机结算',
+    '采货侠审核结果': '退机-待结算',
+    '实际追差金额': '—',
     '申诉截止时间': '—',
-    '退回物流单号': 'SF1234567890',
     '处理状态': '待复核',
-    '订单状态': '签收待验机(76)',
+    '订单状态': '签收待验机',
     '机型名称': 'Redmi K70 Pro 12G+256G',
     '成交价': '1850.00',
+    '回收总价': '1850.00',
     '实际差错价': '￥120.00',
     '重大差错项': '屏幕与显示 / 内屏漏液',
-    '追责原因': '内屏漏液差异，采货侠审核申请退机并下发退回运单号',
-    '版本号': '1',
+    '追责原因': '内屏漏液差异，九讯云审核结果为退机，请线下沟通退机地址后复核录入',
+    '九讯云备注': '实物内屏存在漏液争议，审核结果为退机，请填写退机地址安排寄回。',
     '售后工单单号': 'SRO20261201002',
-    '_reviewDefaultScenario': '九讯云退机'
+    '_reviewDefaultScenario': '九讯云退机',
+    '_jxyLogScenario': '九讯云-退货流程'
   },
   {
     '订单号': 'DEMO-003',
@@ -98,19 +99,21 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201003',
     '采货侠回收单ID': '9800120261201003',
-    '采货侠审核结果': '拒绝追差（auditResult=6 · 可申诉）',
+    '采货侠审核结果': '拒绝追差',
     '实际追差金额': '￥0.00',
-    '申诉截止时间': '2026-12-02 18:00:00',
+    '申诉截止时间': '2026-12-04 18:00:00',
     '处理状态': '待复核',
-    '订单状态': '签收待验机(76)',
+    '订单状态': '签收待验机',
     '机型名称': 'iPhone 15 Pro 256G',
     '成交价': '4980.00',
+    '回收总价': '4980.00',
     '实际差错价': '￥150.00',
     '重大差错项': '外观与边框 / 后盖划痕',
-    '追责原因': '后盖明显划痕，采货侠首次拒绝追差，允许截止前申诉',
-    '版本号': '1',
+    '追责原因': '后盖明显划痕，九讯云首次拒绝追差，允许在截止时间前修改后重新推送',
+    '九讯云备注': '报价质检报告已记录后盖细微划痕，举证角度不清晰，档位差异不存在。',
     '_reviewDefaultScenario': '九讯云拒绝',
-    '_jxyAppealExpired': false
+    '_jxyAppealExpired': false,
+    '_jxyLogScenario': '九讯云-驳回重推'
   },
   {
     '订单号': 'DEMO-004',
@@ -119,19 +122,21 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201004',
     '采货侠回收单ID': '9800120261201004',
-    '采货侠审核结果': '拒绝追差（不可申诉/已截止）',
+    '采货侠审核结果': '拒绝追差',
     '实际追差金额': '￥0.00',
-    '申诉截止时间': '2026-12-01 14:00:00（已截止）',
+    '申诉截止时间': '2026-12-01 14:00:00',
     '处理状态': '待复核',
-    '订单状态': '签收待验机(76)',
+    '订单状态': '签收待验机',
     '机型名称': 'Xiaomi 13 Ultra 16G+512G',
     '成交价': '3100.00',
+    '回收总价': '3100.00',
     '实际差错价': '￥100.00',
     '重大差错项': '外观与边框 / 边框磕碰',
-    '追责原因': '采货侠拒绝追差且 appeal=false / 已过申诉截止时间',
-    '版本号': '1',
+    '追责原因': '九讯云拒绝追差且不允许申诉，需按不追责关闭',
+    '九讯云备注': '复判维持原判结果，不支持继续申诉。',
     '_reviewDefaultScenario': '九讯云拒绝',
-    '_jxyAppealExpired': true
+    '_jxyAppealExpired': true,
+    '_jxyLogScenario': '九讯云-驳回不追责'
   },
   {
     '订单号': 'DEMO-005',
@@ -140,16 +145,19 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201005',
     '采货侠回收单ID': '9800120261201005',
-    '采货侠审核结果': '禁推拦截（已调用收货）',
-    '实际追差金额': '—',
+    '采货侠审核结果': '同意补差-待结算',
+    '申请追差金额': '￥120.00',
+    '实际追差金额': '￥100.00',
     '申诉截止时间': '—',
-    '处理状态': '待审核',
-    '订单状态': '回收完成(80)',
+    '处理状态': '待处理',
+    '订单状态': '签收待验机',
     '机型名称': 'OPPO Find X7 12G+256G',
     '成交价': '2300.00',
-    '实际差错价': '￥80.00',
-    '重大差错项': '屏幕划痕',
-    '_pushBlockedReason': '该回收单已调用「回收商收货（receive）」，线上追差单收货后不支持发起追差'
+    '回收总价': '2300.00',
+    '实际差错价': '￥120.00',
+    '重大差错项': '屏幕与显示 / 屏幕划痕',
+    '追责原因': '屏幕重度划痕，九讯云已同意补差 ￥100.00，等待线下退款结算',
+    '_jxyLogScenario': '九讯云-补差流程'
   },
   {
     '订单号': 'DEMO-006',
@@ -158,17 +166,22 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201006',
     '采货侠回收单ID': '9800120261201006',
-    '采货侠审核结果': '禁推拦截（超追差截止时间）',
-    '实际追差金额': '—',
+    '采货侠审核结果': '同意补差-已结算',
+    '申请追差金额': '￥120.00',
+    '实际追差金额': '￥100.00',
+    '处理方式': '店员补差',
+    '结算时间': '2026-12-01 16:40:12',
     '申诉截止时间': '—',
-    '处理状态': '待审核',
-    '订单状态': '签收待验机(76)',
-    '机型名称': 'vivo X100 12G+256G',
-    '成交价': '2450.00',
-    '实际差错价': '￥90.00',
-    '重大差错项': '边框磕碰',
-    '追差截止时间': '2026-12-01 12:00:00（已超期）',
-    '_pushBlockedReason': '已超过采货侠追差截止时间（tracingAllowLimit：2026-12-01 12:00:00），禁止发起追差'
+    '处理状态': '已完成',
+    '订单状态': '回收完成',
+    '机型名称': 'iPhone 14 Pro Max 256G',
+    '成交价': '2500.00',
+    '回收总价': '2400.00',
+    '实际差错价': '￥120.00',
+    '重大差错项': '屏幕与显示 / 屏幕显示色差',
+    '追责原因': '屏幕显示色差，我方申请追差 120.00 元，九讯云核定补差结算 100.00 元',
+    '_jxyPaymentType': 'compensation',
+    '_jxyLogScenario': '九讯云-补差流程'
   },
   {
     '订单号': 'DEMO-007',
@@ -177,16 +190,23 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201007',
     '采货侠回收单ID': '9800120261201007',
-    '采货侠审核结果': '禁推拦截（78 暂停收货）',
-    '实际追差金额': '—',
+    '采货侠审核结果': '退机-已结算',
+    '申请追差金额': '￥120.00',
+    '实际追差金额': '￥1850.00',
+    '处理方式': '退回门店',
+    '退机地址': '张先生 / 138****8800 / 广东省深圳市南山区科技园退机收货点',
+    '结算时间': '2026-12-02 15:20:00',
     '申诉截止时间': '—',
-    '处理状态': '待审核',
-    '订单状态': '暂停收货(78)',
+    '处理状态': '已完成',
+    '订单状态': '已退还',
     '机型名称': 'Honor Magic6 16G+256G',
-    '成交价': '2600.00',
-    '实际差错价': '￥110.00',
-    '重大差错项': '摄像头黑斑',
-    '_pushBlockedReason': '当前回收单状态为 78（暂停收货），非 76（签收待验机），禁止发起追差'
+    '成交价': '1850.00',
+    '回收总价': '0.00',
+    '实际差错价': '￥120.00',
+    '重大差错项': '功能与主板 / 摄像头黑斑',
+    '追责原因': '摄像头黑斑差异，已寄件退还并完成退机退款结算',
+    '_jxyPaymentType': 'return',
+    '_jxyLogScenario': '九讯云-退货流程'
   },
   {
     '订单号': 'DEMO-008',
@@ -195,20 +215,18 @@ const jxyPresetRows = [
     '代理商': '小米零售通（1001）',
     '采货侠单号': 'CHX20261201008',
     '采货侠回收单ID': '9800120261201008',
-    '采货侠审核结果': '同意追差-已结算（auditResult=3）',
-    '申请追差金额': '￥120.00',
-    '实际追差金额': '￥100.00',
-    '结算时间': '2026-12-01 16:40:12',
+    '采货侠审核结果': '待推送追差',
+    '实际追差金额': '—',
     '申诉截止时间': '—',
-    '处理状态': '已完成',
-    '订单状态': '回收完成(80)',
-    '机型名称': 'iPhone 14 Pro Max 256G',
-    '成交价': '2500.00',
-    '回收总价': '2400.00（已冲抵补差100元）',
-    '实际差错价': '￥120.00',
-    '重大差错项': '屏幕与显示 / 屏幕显示色差',
-    '追责原因': '屏幕显示色差，我方申请追差 120.00 元，采货侠核定结算 100.00 元（店员补差闭环）',
-    '版本号': '1'
+    '处理状态': '待审核',
+    '订单状态': '回收完成',
+    '机型名称': 'vivo X100 12G+256G',
+    '成交价': '2450.00',
+    '回收总价': '2450.00',
+    '实际差错价': '￥90.00',
+    '重大差错项': '外观与边框 / 边框磕碰',
+    '_pushBlockedReason': '该回收单已确认收货，不支持发起追差',
+    '_jxyLogScenario': '九讯云-补差流程'
   }
 ];
 
@@ -553,30 +571,34 @@ function openAccountability(row) {
 
 function getJxyLogScenarios() {
   return {
-    '九讯云-同意追差': [
-      ['演示操作员', '推送九讯云（apply-tracing · optType=1 申请追差）\n采货侠回收单ID：9800120261201008 ｜ version：V1\n追差类型：屏幕与显示 / 屏幕显示色差 ｜ 申请金额：￥120.00（12000分）\n状态变更：待审核 → 待处理', '2026-12-01 14:20:00'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=1（审核中）\nversion：V1 ｜ 幂等校验通过，仅记录日志，状态保持「待处理」', '2026-12-01 14:25:10'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=2（同意追差-待结算）\nversion：V1 ｜ 核定追差金额：￥100.00（10000分）\n触发机器人提醒：九讯云追差单「已同意追差-待结算」，状态保持「待处理」', '2026-12-01 15:10:05'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=3（同意追差-已结算）\nversion：V1 ｜ 结算金额：￥100.00 ｜ settleTime：2026-12-01 16:40:12', '2026-12-01 16:40:15'],
-      ['系统', '九讯云追差已结算闭环\n状态变更：待处理 → 已完成 ｜ 处理方式：店员补差\n回收订单-付款详细信息已插入补差金额 ￥100.00 并重算回收总价', '2026-12-01 16:40:15']
+    '九讯云-补差流程': [
+      ['演示操作员', '推送追责单至九讯云\n追差类型：屏幕与显示 / 屏幕显示色差 ｜ 申请追差金额：￥120.00\n追责单状态：待审核 → 待处理', '2026-12-01 14:20:00'],
+      ['九讯云（转转）', '追差审核结果：审核中\n追责单状态保持「待处理」', '2026-12-01 14:25:10'],
+      ['九讯云（转转）', '追差审核结果：同意补差-待结算\n实际追差金额：￥100.00\n运营备注：核实存在屏幕色差，同意补差 100 元，等待线下退款', '2026-12-01 15:10:05'],
+      ['九讯云（转转）', '追差审核结果：同意补差-已结算\n实际追差金额：￥100.00\n运营备注：线下补差退款已完成', '2026-12-01 16:40:15'],
+      ['系统', '补差结算完成处理\n追责单状态：待处理 → 已完成 ｜ 处理方式：店员补差 ｜ 补差金额：￥100.00\n回收订单-付款明细插入补差明细，并更新回收订单回收金额为 ￥2400.00', '2026-12-01 16:40:15']
     ],
-    '九讯云-退机结算': [
-      ['演示操作员', '推送九讯云（apply-tracing · optType=1 申请追差）\n采货侠回收单ID：9800120261201002 ｜ version：V1 ｜ 申请金额：￥120.00\n状态变更：待审核 → 待处理', '2026-12-01 11:00:00'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=4（退机-待结算）\n下发退回物流单号（returnLogisticsNum）：SF1234567890\n状态变更：待处理 → 待复核（触发机器人「退机申请」通知）', '2026-12-01 11:30:00'],
-      ['演示操作员', '复核操作：同意退机\n自动创建退货处理单（CR20261201001，关联单号 SRO20261201002，回填 SF1234567890）\n处理方式：退回门店 ｜ 状态变更：待复核 → 待处理（等待退机结算）', '2026-12-01 11:45:00'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=5（退机-已结算）\nreturnLogisticsNum：SF1234567890 ｜ settleTime：2026-12-01 17:20:00', '2026-12-01 17:20:03'],
-      ['系统', '九讯云退机已结算闭环\n状态变更：待处理 → 已完成 ｜ 处理方式：退回门店\n回收订单更新为「待退还」（仓库退货处理单发货后自动更新为「已退还」）', '2026-12-01 17:20:03']
+    '九讯云-退货流程': [
+      ['演示操作员', '推送追责单至九讯云\n追差类型：屏幕与显示 / 内屏漏液/黑斑/线条 ｜ 申请追差金额：￥120.00\n追责单状态：待审核 → 待处理', '2026-12-01 11:00:00'],
+      ['九讯云（转转）', '追差审核结果：审核中\n追责单状态保持「待处理」', '2026-12-01 11:10:00'],
+      ['九讯云（转转）', '追差审核结果：退机-待结算\n运营备注：内屏漏液差异审核为退机，请填写退机地址安排寄回\n追责单状态：待处理 → 待复核', '2026-12-01 11:30:00'],
+      ['演示操作员', '复核并填写退机地址\n收货人：张先生 ｜ 联系电话：138****8800 ｜ 退机地址：广东省深圳市南山区科技园退机收货点\n追责单状态：待复核 → 待处理 ｜ 已生成退货处理单（CR20261201001） ｜ 回收订单状态更为「待退还」', '2026-12-01 11:45:00'],
+      ['仓库操作员', '退货处理单（CR20261201001）寄件退还\n寄回快递单号：SF9876543210（由客服线下发给九讯云跟进退款）', '2026-12-01 16:00:00'],
+      ['九讯云（转转）', '追差审核结果：退机-已结算\n运营备注：退机签收并已完成线下退款', '2026-12-02 15:20:00'],
+      ['系统', '退机结算完成处理\n追责单状态：待处理 → 已完成 ｜ 处理方式：退回门店\n回收订单-付款明细插入退货退款明细，并更新回收订单回收金额', '2026-12-02 15:20:00']
     ],
-    '九讯云-拒绝申诉': [
-      ['演示操作员', '推送九讯云（apply-tracing · optType=1 申请追差）\n采货侠回收单ID：9800120261201003 ｜ version：V1 ｜ 申请金额：￥150.00\n状态变更：待审核 → 待处理', '2026-12-01 13:00:00'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=6（拒绝追差）\n实际追差金额：￥0.00 ｜ appeal=true ｜ appealDeadline：2026-12-02 18:00:00\n拒绝备注：举证不清晰，档位差异不存在 ｜ 状态变更：待处理 → 待复核', '2026-12-01 13:40:00'],
-      ['演示操作员', '复核操作：发起申诉（apply-tracing · optType=2）\nversion：V2（原版本+1）｜ 调整申诉追差金额：￥120.00，补充高清微距与视频凭证\n状态变更：待复核 → 待处理', '2026-12-01 14:15:00'],
-      ['九讯云（采货侠）', '回调追差结果：auditResult=3（同意追差-已结算）\nversion：V2 ｜ 结算金额：￥120.00 ｜ 状态变更：待处理 → 已完成（店员补差）', '2026-12-01 16:05:00']
+    '九讯云-驳回重推': [
+      ['演示操作员', '推送追责单至九讯云\n追差类型：外观与边框 / 后盖碎裂/明显划痕 ｜ 申请追差金额：￥150.00\n追责单状态：待审核 → 待处理', '2026-12-01 13:00:00'],
+      ['九讯云（转转）', '追差审核结果：拒绝追差\n是否允许申诉：允许 ｜ 申诉截止时间：2026-12-04 18:00:00\n运营备注：举证角度不清晰，档位差异不存在\n追责单状态：待处理 → 待复核', '2026-12-01 13:40:00'],
+      ['演示操作员', '复核操作：修改追责单并重新推送（申诉）\n调整申请追差金额为 ￥120.00，补充清晰图片及视频凭证\n追责单状态：待复核 → 待处理', '2026-12-01 14:15:00'],
+      ['九讯云（转转）', '追差审核结果：审核中', '2026-12-01 14:30:00'],
+      ['九讯云（转转）', '追差审核结果：同意补差-已结算\n实际追差金额：￥120.00', '2026-12-01 16:05:00'],
+      ['系统', '补差结算完成处理\n追责单状态：待处理 → 已完成 ｜ 处理方式：店员补差 ｜ 补差金额：￥120.00', '2026-12-01 16:05:00']
     ],
-    '九讯云-超时自动关闭': [
-      ['九讯云（采货侠）', '回调追差结果：auditResult=6（拒绝追差）\nappeal=true ｜ appealDeadline：2026-12-01 14:00:00\n状态变更：待处理 → 待复核', '2026-11-30 14:00:00'],
-      ['系统', '九讯云追责待处理机器人升级提醒\n距离 appealDeadline 剩余 ≤ 2 小时仍未复核，已发送「申诉即将截止」群通知', '2026-12-01 12:00:00'],
-      ['系统', '操作类型：超过申诉截止时间未处理，触发自动不申诉\n采货侠回收单ID：9800120261201004 ｜ version：V1\n状态变更：待复核 → 已关闭 ｜ 处理方式：不追责', '2026-12-01 14:00:01']
+    '九讯云-驳回不追责': [
+      ['演示操作员', '推送追责单至九讯云\n追差类型：外观与边框 / 边框磕碰/掉漆变形 ｜ 申请追差金额：￥100.00\n追责单状态：待审核 → 待处理', '2026-11-30 10:00:00'],
+      ['九讯云（转转）', '追差审核结果：拒绝追差\n是否允许申诉：不允许\n运营备注：复判维持原判结果，不支持继续申诉\n追责单状态：待处理 → 待复核', '2026-11-30 14:00:00'],
+      ['演示操作员', '复核操作：不追责\n追责单状态：待复核 → 已关闭 ｜ 处理方式：不追责', '2026-11-30 15:10:00']
     ],
     '小算盘-补差': [
       ['演示操作员', '推送小算盘\n标题：主屏幕差异\n描述：实物主屏幕碎裂，报价时的质检报告未记录', '2026-11-25 10:00:00'],
@@ -593,7 +615,7 @@ function openOrderLog(row, initialTabName) {
   const table = document.createElement('table');
   table.style.cssText = 'width:100%;min-width:0;table-layout:fixed';
   const header = table.createTHead().insertRow();
-  for (const [title, width] of [['操作人', '18%'], ['操作类型（含版本/状态/报文摘要）', '58%'], ['操作时间', '24%']]) {
+  for (const [title, width] of [['操作人', '18%'], ['操作内容', '58%'], ['操作时间', '24%']]) {
     const cell = document.createElement('th');
     cell.scope = 'col';
     cell.textContent = title;
@@ -619,7 +641,8 @@ function openOrderLog(row, initialTabName) {
     }
   }
   const scenarioKeys = Object.keys(scenarios);
-  const activeKey = initialTabName && scenarios[initialTabName] ? initialTabName : (scenarioKeys[0] || '');
+  const preferred = initialTabName || row._jxyLogScenario;
+  const activeKey = preferred && scenarios[preferred] ? preferred : (scenarioKeys[0] || '');
   renderLogs(scenarios[activeKey] || []);
   const modal = openPrototypeModal({title: '日志', content: table, width: 820});
   modal.element.querySelector('.prototype-modal-footer').style.display = 'none';
@@ -805,11 +828,7 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
   const identity = document.createElement('section');
   identity.className = 'single-push-summary';
   identity.setAttribute('aria-label', '追责订单基础信息');
-  const summaryFields = ['代理商', '实际差错价', '条码', '重大差错项'];
-  if (row['归属渠道'] === '九讯云（采货侠）') {
-    summaryFields.push('采货侠回收单ID', '追差截止时间');
-  }
-  for (const name of summaryFields) {
+  for (const name of ['代理商', '实际差错价', '条码', '重大差错项']) {
     const item = document.createElement('div');
     const caption = document.createElement('span');
     caption.textContent = name + '：';
@@ -864,19 +883,12 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
   try { jxyDraft = JSON.parse(localStorage.getItem(jxyDraftKey)); } catch (_) {}
   if (demoPrefillJxy && !jxyDraft) jxyDraft = defaultJxySubmittedSample(row);
   const jxyContainer = document.createElement('div');
-  const sysMeta = document.createElement('div');
-  sysMeta.className = 'jxy-alert-banner is-info';
-  sysMeta.textContent = `系统自动带入接口参数：recycleOrderId=${row['采货侠回收单ID'] !== '—' ? row['采货侠回收单ID'] : '9800120261201001'} ｜ channelCode=1001（小米零售通） ｜ optType=1（申请追差） ｜ version=V${row['版本号'] !== '—' ? row['版本号'] : '1'}`;
   const jxyForm = buildJxyPushForm(row, jxyDraft);
-  const jxyConfirmCard = document.createElement('div');
-  jxyConfirmCard.className = 'jxy-confirm-card';
-  jxyConfirmCard.hidden = true;
-  jxyContainer.append(sysMeta, jxyForm.element, jxyConfirmCard);
+  jxyContainer.append(jxyForm.element);
 
   content.append(identity, normal, third, calculator, jxyContainer);
 
   let mode = initialMode ?? (row['归属渠道'] === '九讯云（采货侠）' ? 3 : saved ? 1 : calculatorDraft ? 2 : 0);
-  let jxyConfirmStep = false;
   const buttons = [];
 
   const modal = openPrototypeModal({
@@ -901,32 +913,15 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
         } catch (_) {}
       }
       if (mode === 3) {
-        if (!jxyConfirmStep) {
-          if (!jxyForm.validate(api)) return false;
-          const p = jxyForm.payload();
-          jxyConfirmCard.innerHTML = `
-            <h4>提交前二次确认（核对即将推送至九讯云的金额与类型）</h4>
-            <dl class="jxy-confirm-dl">
-              <div><dt>采货侠回收单ID：</dt><dd>${row['采货侠回收单ID'] !== '—' ? row['采货侠回收单ID'] : '9800120261201001'}</dd></div>
-              <div><dt>渠道商编号：</dt><dd>1001（小米零售通）</dd></div>
-              <div><dt>操作类型 / 版本：</dt><dd>申请追差（optType=1） / V${p.version}</dd></div>
-              <div><dt>追差类型：</dt><dd style="color:#175cd3">${p.tracingTypeLabels.join(' / ')}（${p.tracingTypeList.join(', ')}）</dd></div>
-              <div><dt>申请追差金额：</dt><dd style="color:#d93025;font-size:15px">￥${p.tracingAmountYuan}（接口传值 ${p.tracingAmountFen} 分）</dd></div>
-              <div><dt>举证附件：</dt><dd>图片 ${p.picList.length} 张 、视频 ${p.videoList.length} 条</dd></div>
-            </dl>
-            <p class="jxy-field-hint" style="margin-top:10px">确认提交后将调用 /recycle/v1.0/recycle-order/apply-tracing，追责单状态将由「待审核」流转为「待处理」。</p>`;
-          jxyConfirmStep = true;
-          syncFooter();
-          modal.setMessage('');
-          return false;
-        }
+        if (!jxyForm.validate(api)) return false;
         const finalData = jxyForm.payload();
         try {
           localStorage.setItem(jxySubmittedKey(row), JSON.stringify(finalData));
           localStorage.removeItem(jxyDraftKey);
         } catch (_) {}
         row['处理状态'] = '待处理';
-        row['采货侠审核结果'] = '审核中（已推送待回调）';
+        row['采货侠审核结果'] = '审核中';
+        row['申请追差金额'] = '￥' + finalData.tracingAmountYuan;
         render();
       }
       return true;
@@ -942,7 +937,7 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
           document.body.append(region);
         }, {once: true});
       }
-      showPrototypeMessage(mode === 3 ? '推送九讯云追差申请成功，状态转为待处理（模拟）' : '推送追责订单成功（模拟）');
+      showPrototypeMessage(mode === 3 ? '推送追责订单成功，状态转为待处理（模拟）' : '推送追责订单成功（模拟）');
     }
   });
   modal.element.classList.add('single-push-modal');
@@ -952,7 +947,6 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
   modal.element.append(switcher, panel);
 
   const footer = modal.element.querySelector('.prototype-modal-footer');
-  const confirmBtn = footer.querySelector('.green');
   const draft = document.createElement('button');
   draft.type = 'button';
   draft.textContent = '暂存草稿';
@@ -968,33 +962,14 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
       modal.setMessage('草稿已暂存，未推送');
     } catch (_) { modal.setMessage('草稿保存失败，请保留当前内容后重试'); }
   };
-
-  const backEditBtn = document.createElement('button');
-  backEditBtn.type = 'button';
-  backEditBtn.className = 'white';
-  backEditBtn.textContent = '返回修改';
-  backEditBtn.hidden = true;
-  backEditBtn.onclick = () => {
-    jxyConfirmStep = false;
-    syncFooter();
-  };
-  footer.prepend(draft, backEditBtn);
-
-  function syncFooter() {
-    jxyForm.element.hidden = jxyConfirmStep;
-    jxyConfirmCard.hidden = !jxyConfirmStep;
-    draft.hidden = mode === 0 || (mode === 3 && jxyConfirmStep);
-    backEditBtn.hidden = !(mode === 3 && jxyConfirmStep);
-    confirmBtn.textContent = mode === 3 && jxyConfirmStep ? '确认提交' : '确认';
-  }
+  footer.prepend(draft);
 
   function update() {
-    jxyConfirmStep = false;
     normal.hidden = mode !== 0;
     third.hidden = mode !== 1;
     calculator.hidden = mode !== 2;
     jxyContainer.hidden = mode !== 3;
-    syncFooter();
+    draft.hidden = mode === 0;
     buttons.forEach((button, index) => {
       button.className = (index === mode) ? '' : 'white';
       button.setAttribute('aria-pressed', String(index === mode));
@@ -1013,16 +988,13 @@ function openSinglePush(row, detailDialog, initialMode, demoPrefillJxy = false) 
   return modal;
 }
 
-// 追责详情：对九讯云记录完整展示申请金额 vs 审核金额对比、version、结算时间、退回物流单号、申诉截止时间与倒序日志。
+// 追责详情：对九讯云记录展示基础信息、申请与实际追差金额、审核结果、处理方式、退机地址与对应业务日志。
 function openAccountabilityDetails(row) {
   const content = document.createElement('div');
   content.className = 'order-review-form';
   const identity = document.createElement('section');
   identity.className = 'single-push-summary';
-  const idFields = row['归属渠道'] === '九讯云（采货侠）'
-    ? ['归属渠道', '代理商', '条码', '采货侠单号', '采货侠回收单ID', '重大差错项']
-    : ['代理商', '实际差错价', '条码', '重大差错项'];
-  for (const name of idFields) {
+  for (const name of ['代理商', '实际差错价', '条码', '重大差错项']) {
     const item = document.createElement('div');
     const sp = document.createElement('span');
     sp.textContent = name + '：';
@@ -1037,9 +1009,9 @@ function openAccountabilityDetails(row) {
     const applyAmt = row['申请追差金额'] && row['申请追差金额'] !== '—' ? row['申请追差金额'] : '￥120.00';
     const auditAmt = row['实际追差金额'] && row['实际追差金额'] !== '—' ? row['实际追差金额'] : '—';
     compare.innerHTML = `
-      <div class="jxy-amount-box"><span>我方申请追差金额</span><strong>${applyAmt}</strong></div>
-      <div class="jxy-amount-box is-actual"><span>采货侠审核实际追差金额（以回调为准）</span><strong>${auditAmt}</strong></div>
-      <div class="jxy-amount-box"><span>当前版本号 / 审核结果</span><strong>V${row['版本号'] !== '—' ? row['版本号'] : '1'} · ${row['采货侠审核结果'] || '—'}</strong></div>`;
+      <div class="jxy-amount-box"><span>申请追差金额</span><strong>${applyAmt}</strong></div>
+      <div class="jxy-amount-box is-actual"><span>实际追差金额</span><strong>${auditAmt}</strong></div>
+      <div class="jxy-amount-box"><span>当前审核结果</span><strong>${row['采货侠审核结果'] || '—'}</strong></div>`;
     content.append(compare);
 
     const metaSec = document.createElement('section');
@@ -1047,9 +1019,10 @@ function openAccountabilityDetails(row) {
     const dl = document.createElement('dl');
     dl.className = 'calculator-review-summary';
     const detailPairs = [
-      ['追差类型', row['重大差错项'] || '屏幕与显示 / 内屏漏液'],
-      ['结算时间（settleTime）', row['结算时间'] || '—'],
-      ['退回物流单号', row['退回物流单号'] || '—'],
+      ['追差类型', row['重大差错项'] || '—'],
+      ['处理方式', row['处理方式'] || '—'],
+      ['退机地址', row['退机地址'] || '—'],
+      ['结算时间', row['结算时间'] || '—'],
       ['申诉截止时间', row['申诉截止时间'] || '—'],
       ['追责原因及备注', row['追责原因'] || '—']
     ];
@@ -1063,19 +1036,24 @@ function openAccountabilityDetails(row) {
     content.append(metaSec);
 
     const logHeading = document.createElement('h3');
-    logHeading.textContent = '追责单操作与回调日志（按时间倒序）';
+    logHeading.textContent = '追责处理日志';
     const logTable = document.createElement('table');
     logTable.className = 'jxy-detail-log-table';
-    logTable.innerHTML = `
-      <thead>
-        <tr><th>操作时间</th><th>操作人</th><th>version</th><th>状态变更</th><th>操作类型与请求/回调摘要</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>2026-12-01 16:40:15</td><td>系统</td><td>V1</td><td>待处理 → 已完成</td><td>收到 auditResult=3（同意追差-已结算），处理方式=店员补差，写入付款明细 ￥100.00</td></tr>
-        <tr><td>2026-12-01 15:10:05</td><td>九讯云（采货侠）</td><td>V1</td><td>待处理 → 待处理</td><td>回调 auditResult=2（同意追差-待结算），核定金额 10000 分（￥100.00），触发群机器人提醒</td></tr>
-        <tr><td>2026-12-01 14:25:10</td><td>九讯云（采货侠）</td><td>V1</td><td>待处理 → 待处理</td><td>回调 auditResult=1（审核中），幂等落库</td></tr>
-        <tr><td>2026-12-01 14:20:00</td><td>演示操作员</td><td>V1</td><td>待审核 → 待处理</td><td>调用 apply-tracing（optType=1 申请追差，金额 12000 分，code=0）</td></tr>
-      </tbody>`;
+    const thead = logTable.createTHead().insertRow();
+    for (const colTitle of ['操作时间', '操作人', '操作内容']) {
+      const th = document.createElement('th');
+      th.textContent = colTitle;
+      thead.append(th);
+    }
+    const tbody = logTable.createTBody();
+    const scenarios = getJxyLogScenarios();
+    const logs = (scenarios[row._jxyLogScenario] || scenarios['九讯云-补差流程'] || []).slice().reverse();
+    for (const [operator, text, time] of logs) {
+      const tr = tbody.insertRow();
+      tr.insertCell().textContent = time;
+      tr.insertCell().textContent = operator;
+      tr.insertCell().textContent = text;
+    }
     content.append(logHeading, logTable);
   } else {
     function field(parent, name, multiline = false, value = row[name]) {
@@ -1126,23 +1104,19 @@ function openAccountabilityDetails(row) {
 // 暴露原型状态快捷触发入口供评审与截图核验
 window.__prototypeJxyDemo = {
   records,
-  openPush(index = 0, prefill = false, confirmStep = false) {
-    const m = openSinglePush(records[index], null, 3, prefill);
-    if (confirmStep) {
-      m.element.querySelector('.prototype-modal-footer .green')?.click();
-    }
-    return m;
+  openPush(index = 0, prefill = false) {
+    return openSinglePush(records[index], null, 3, prefill);
   },
   openReview(index = 1, scenarioName) {
     openOrderReview(records[index], scenarioName);
   },
-  openDetail(index = 7) {
+  openDetail(index = 5) {
     openAccountabilityDetails(records[index]);
   },
-  openOrderFullDetail(index = 7) {
+  openOrderFullDetail(index = 5) {
     openOrderDetails(records[index], { onPush: openSinglePush, onReview: openOrderReview, showPush: false, showAccountability: false });
   },
-  openLog(tabName = '九讯云-同意追差') {
+  openLog(tabName = '九讯云-补差流程') {
     openOrderLog(records[0], tabName);
   }
 };

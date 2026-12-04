@@ -85,21 +85,24 @@ function openOrderDetails(row, {onPush, onReview, showPush = true, showAccountab
       section.open = true;
       const wrap = document.createElement('div');
       wrap.style.padding = '10px 12px';
-      const tip = document.createElement('p');
-      tip.className = 'jxy-field-hint';
-      tip.style.marginBottom = '8px';
-      tip.textContent = '九讯云回调 auditResult=3（同意追差-已结算）/ auditResult=5（退机-已结算）后，自动插入店员补差金额记录并重算回收总价：';
       const tbl = document.createElement('table');
       tbl.className = 'jxy-detail-log-table';
+      const dealPrice = row['成交价'] && row['成交价'] !== '—' ? Number(row['成交价']).toFixed(2) : '2500.00';
+      let extraRow = '';
+      if (row._jxyPaymentType === 'compensation') {
+        extraRow = `<tr style="background:#f0f9eb;font-weight:600"><td>店员补差</td><td>追回/冲抵</td><td>-￥100.00</td><td>${row['结算时间'] || '2026-12-01 16:40:12'}</td><td>九讯云补差已结算，回收金额更新为 ￥2400.00</td></tr>`;
+      } else if (row._jxyPaymentType === 'return') {
+        extraRow = `<tr style="background:#f0f9eb;font-weight:600"><td>退货退款</td><td>退回冲抵</td><td>-￥${dealPrice}</td><td>${row['结算时间'] || '2026-12-02 15:20:00'}</td><td>九讯云退机已结算，回收金额更新为 ￥0.00</td></tr>`;
+      }
       tbl.innerHTML = `
         <thead>
-          <tr><th>款项类型</th><th>付款方向</th><th>金额（元）</th><th>关联平台/单号</th><th>结算时间</th><th>状态说明</th></tr>
+          <tr><th>款项类型</th><th>收支方向</th><th>金额（元）</th><th>时间</th><th>备注</th></tr>
         </thead>
         <tbody>
-          <tr><td>首笔回收款</td><td>支出</td><td>￥2,500.00</td><td>${row['采货侠单号'] || 'CHX20261201008'}</td><td>2026-12-01 10:15:00</td><td>原订单成交打款</td></tr>
-          <tr style="background:#f0f9eb;font-weight:600"><td>店员补差（九讯云追差结算）</td><td>冲抵/追回</td><td>-￥100.00</td><td>recycleOrderId: ${row['采货侠回收单ID'] || '9800120261201008'}</td><td>${row['结算时间'] || '2026-12-01 16:40:12'}</td><td>auditResult=3 自动写入，同步更新订单回收价格为 ￥2,400.00</td></tr>
+          <tr><td>首笔回收款</td><td>支出</td><td>￥${dealPrice}</td><td>2026-12-01 10:15:00</td><td>原订单成交打款</td></tr>
+          ${extraRow}
         </tbody>`;
-      wrap.append(tip, tbl);
+      wrap.append(tbl);
       section.append(wrap);
     } else {
       const note=document.createElement('p');note.textContent='截图未展示本区内容，待补充现网资料。';
@@ -122,10 +125,10 @@ function createOrderAfterSalesRules() {
     <p id="detail-rules-preview-hint" class="muted" hidden>完整规则的查看方式待核对。</p>
     <p>申请时间：2026-12-01 14:15:15</p>
     <p>重大差错：显示不正常；漏液或线条</p>
-    <p>售后时效：签收待验机（state=76）且不超过采货侠追差截止时间（tracingAllowLimit）
-      <span class="detail-rules-deadline">截止时间：2026-12-03 18:00:00 <strong class="detail-supported">（时效内）</strong></span>
+    <p>售后时效：签收待验机且不超过追差截止时间
+      <span class="detail-rules-deadline">截止时间：2026-12-04 18:00:00 <strong class="detail-supported">（时效内）</strong></span>
     </p>
-    <p>申诉规则：拒绝追差且 appeal=true 时允许在 appealDeadline 前发起申诉（optType=2）</p>
+    <p>申诉规则：拒绝追差且允许申诉时，可在申诉截止时间前修改追责单并重新推送</p>
     <p>售后范围：屏幕与显示；外观与边框；功能与主板 <span class="detail-supported">（支持）</span></p>`;
   const link = rules.querySelector('.detail-rules-link');
   const hint = rules.querySelector('#detail-rules-preview-hint');

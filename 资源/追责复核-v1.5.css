@@ -151,10 +151,17 @@
 .jxy-badge-red { background: #fef0f0; color: #d93025; border: 1px solid #fbc4c4; }
 .jxy-badge-gray { background: #f4f4f5; color: #73767a; border: 1px solid #d3d4d6; }
 
-.jxy-cascade-row {
+.jxy-cascade-row,
+.jxy-address-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.jxy-address-grid .order-review-field {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .jxy-address-grid { grid-template-columns: 1fr; }
 }
 .jxy-cascade-row select {
   box-sizing: border-box;

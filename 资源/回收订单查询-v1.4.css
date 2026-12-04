@@ -1,0 +1,671 @@
+/* 回收订单查询 v1.4（按 2026-12-03 三张现网截图 1:1 复刻） */
+.recycle-query-page {
+  background: #f5f7fa;
+  color: #303133;
+  font-size: 13px;
+}
+
+.recycle-content {
+  padding: 12px 18px 20px;
+}
+
+.recycle-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #303133;
+}
+
+.recycle-breadcrumb strong {
+  font-weight: 500;
+  color: #303133;
+}
+
+.recycle-favorite {
+  border: 0;
+  background: transparent;
+  color: #20a0ff;
+  font-size: 13px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.recycle-favorite:hover {
+  text-decoration: underline;
+}
+
+/* 筛选面板 */
+.recycle-filter-card {
+  background: #e8edf4;
+  border-radius: 4px;
+  padding: 16px 20px 14px;
+  margin-bottom: 14px;
+}
+
+.recycle-filter-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recycle-filter-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.recycle-filter-row.is-arrival-row {
+  grid-template-columns: minmax(320px, 1.75fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.35fr);
+}
+
+.recycle-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #606266;
+}
+
+.recycle-field > span:first-child {
+  width: 6.5em;
+  flex: none;
+  text-align: right;
+  font-size: 13px;
+  color: #606266;
+  white-space: nowrap;
+}
+
+.recycle-field input,
+.recycle-field select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 10px;
+  color: #606266;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.recycle-field input:focus,
+.recycle-field select:focus {
+  outline: none;
+  border-color: #20a0ff;
+}
+
+.recycle-date-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 8px;
+  gap: 6px;
+  box-sizing: border-box;
+}
+
+.recycle-date-box:focus-within {
+  border-color: #20a0ff;
+}
+
+.recycle-date-box svg {
+  width: 14px;
+  height: 14px;
+  color: #c0c4cc;
+  flex: none;
+}
+
+.recycle-date-box input {
+  border: 0;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+}
+
+.recycle-date-box input:focus {
+  border: 0;
+  outline: none;
+}
+
+.recycle-range-sep {
+  color: #909399;
+  flex: none;
+  padding: 0 2px;
+}
+
+.recycle-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-left: calc(6.5em + 10px);
+}
+
+.recycle-btn-primary,
+.recycle-btn-gray {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.recycle-btn-primary {
+  background: #20a0ff;
+}
+
+.recycle-btn-primary:hover {
+  background: #409eff;
+}
+
+.recycle-btn-gray {
+  background: #909399;
+}
+
+.recycle-btn-gray:hover {
+  background: #7f838a;
+}
+
+.recycle-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.recycle-search-summary {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #303133;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.recycle-summary-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #fff;
+  border: 1px solid #d6dce7;
+  color: #606266;
+  font-size: 12px;
+}
+
+.recycle-summary-clear {
+  border: 0;
+  background: transparent;
+  color: #20a0ff;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+/* 表格卡片 */
+.recycle-table-card {
+  background: #fff;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  padding: 14px 14px 10px;
+}
+
+.recycle-table-scroll {
+  overflow-x: auto;
+  border: 1px solid #ebeef5;
+  background: #fff;
+}
+
+.recycle-table {
+  width: 100%;
+  min-width: 2630px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background: #fff;
+}
+
+.recycle-table th,
+.recycle-table td {
+  border-right: 1px solid #ebeef5;
+  border-bottom: 1px solid #ebeef5;
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  font-size: 13px;
+  color: #606266;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recycle-table th {
+  height: 44px;
+  background: #fff;
+  color: #909399;
+  font-weight: 600;
+}
+
+.recycle-table tbody tr td {
+  height: 98px;
+  background: #fff;
+}
+
+.recycle-table tbody tr:hover td {
+  background: #ecf5ff;
+}
+
+/* 首列「操作」冻结，表头与表体一起固定在左侧 */
+.recycle-table th:first-child,
+.recycle-table td:first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  white-space: normal;
+  overflow: visible;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.06);
+}
+
+.recycle-table th:first-child {
+  z-index: 3;
+}
+
+.recycle-table tbody tr:hover td:first-child:not([colspan]) {
+  background: #ecf5ff;
+}
+
+/* 操作列三行按钮排列，1:1 复刻截图 */
+.recycle-ops {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.recycle-ops-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.recycle-op-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 3px;
+  border: 1px solid #dcdfe6;
+  background: #fff;
+  color: #606266;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.recycle-op-btn:hover {
+  border-color: #c6e2ff;
+  color: #20a0ff;
+  background: #ecf5ff;
+}
+
+.recycle-op-btn.is-primary {
+  border-color: #20a0ff;
+  background: #20a0ff;
+  color: #fff;
+}
+
+.recycle-op-btn.is-primary:hover {
+  border-color: #409eff;
+  background: #409eff;
+  color: #fff;
+}
+
+.recycle-op-btn svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.recycle-empty-cell {
+  height: 76px !important;
+  text-align: center !important;
+  color: #909399 !important;
+}
+
+.recycle-pagination-bar {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 12px 4px 4px;
+}
+
+/* 订单详情弹窗（1:1 复刻回收订单详情截图） */
+.recycle-order-detail .order-detail-header {
+  padding: 16px 24px 10px;
+}
+
+.recycle-order-detail .order-detail-content {
+  padding: 0 24px 48px;
+}
+
+.recycle-detail-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 14px 12px;
+}
+
+.recycle-detail-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.recycle-detail-toolbar button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid #dcdfe6;
+  background: #fff;
+  color: #606266;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.recycle-detail-toolbar button:hover {
+  border-color: #c6e2ff;
+  color: #20a0ff;
+  background: #ecf5ff;
+}
+
+.recycle-detail-toolbar button.is-blue {
+  border-color: #20a0ff;
+  background: #20a0ff;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-blue:hover {
+  border-color: #409eff;
+  background: #409eff;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-soft-blue {
+  border-color: #8cc5ff;
+  background: #8cc5ff;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-soft-blue:hover {
+  border-color: #66b1ff;
+  background: #66b1ff;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-green {
+  border-color: #67c23a;
+  background: #67c23a;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-green:hover {
+  border-color: #85ce61;
+  background: #85ce61;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-gray {
+  border-color: #909399;
+  background: #909399;
+  color: #fff;
+}
+
+.recycle-detail-toolbar button.is-gray:hover {
+  border-color: #a6a9ad;
+  background: #a6a9ad;
+  color: #fff;
+}
+
+.recycle-order-detail .detail-info {
+  margin: 0 14px 8px;
+  background: #f5f5f5;
+  padding: 16px 20px;
+  color: #606266;
+  font-size: 12.5px;
+}
+
+.recycle-order-detail .detail-info-group {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.recycle-order-detail .detail-info-group:last-child {
+  margin-bottom: 0;
+}
+
+.recycle-order-detail .detail-group-name {
+  flex: 0 0 74px;
+  color: #909399;
+  line-height: 1.7;
+}
+
+.recycle-detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 20px;
+  width: 100%;
+}
+
+.recycle-detail-info-grid .detail-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 24px;
+  line-height: 1.65;
+}
+
+.recycle-detail-info-grid .detail-field > span:first-child {
+  color: #909399;
+  min-width: 68px;
+  max-width: 96px;
+  flex-shrink: 0;
+}
+
+.recycle-detail-info-grid .detail-field > span:last-child {
+  color: #606266;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.recycle-order-detail .detail-section {
+  margin: 0 14px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.recycle-order-detail .detail-section summary {
+  padding: 14px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+/* 回收映射报告（36 行 12 列） */
+.recycle-mapping-wrap {
+  padding: 4px 0 16px;
+}
+
+.recycle-mapping-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.recycle-mapping-title span {
+  margin-right: 18px;
+}
+
+.recycle-mapping-scroll {
+  overflow-x: auto;
+  border: 1px solid #ebeef5;
+}
+
+.recycle-mapping-table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: #606266;
+  background: #fff;
+}
+
+.recycle-mapping-table th,
+.recycle-mapping-table td {
+  border-right: 1px solid #ebeef5;
+  border-bottom: 1px solid #ebeef5;
+  padding: 8px 8px;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
+.recycle-mapping-table th:last-child,
+.recycle-mapping-table td:last-child {
+  border-right: 0;
+}
+
+.recycle-mapping-table th {
+  color: #909399;
+  font-weight: 600;
+  background: #fff;
+  white-space: normal;
+}
+
+.recycle-mapping-table th.has-corner-badge {
+  position: relative;
+  padding-top: 22px;
+}
+
+.recycle-th-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 0 0 0 4px;
+  background: #fdf6ec;
+  color: #d4820a;
+  border-left: 1px solid #f5dab1;
+  border-bottom: 1px solid #f5dab1;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recycle-mapping-table tbody tr:hover td {
+  background: #f5f7fa;
+}
+
+.recycle-mapping-table td.is-diff {
+  color: #f56c6c;
+}
+
+.recycle-mapping-arrow {
+  border: 0;
+  background: transparent;
+  color: #909399;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.recycle-mapping-arrow:hover {
+  color: #20a0ff;
+}
+
+.recycle-mapping-photo {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 3px;
+  background: #fff;
+  color: #606266;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.recycle-mapping-photo:hover {
+  border-color: #c6e2ff;
+  color: #20a0ff;
+  background: #ecf5ff;
+}
+
+.recycle-mapping-footer {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #303133;
+}
+
+.recycle-mapping-footer p {
+  margin: 2px 0;
+  padding: 0 !important;
+  color: #303133 !important;
+}
+
+.recycle-mapping-footer strong {
+  font-weight: 600;
+}
+
+@media (max-width: 1200px) {
+  .recycle-filter-row,
+  .recycle-filter-row.is-arrival-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recycle-detail-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .recycle-filter-row,
+  .recycle-filter-row.is-arrival-row,
+  .recycle-detail-info-grid {
+    grid-template-columns: 1fr;
+  }
+  .recycle-filter-actions {
+    padding-left: 0;
+  }
+}

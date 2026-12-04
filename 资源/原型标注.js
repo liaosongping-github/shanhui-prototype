@@ -502,5 +502,9 @@ window.prototypeAnnotations = {
   "after-sales-orders@v1.4": {
     "boxes": [],
     "cards": []
+  },
+  "recycle-order-query@v1.4": {
+    "boxes": [],
+    "cards": []
   }
 };
